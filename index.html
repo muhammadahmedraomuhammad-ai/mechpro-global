@@ -2,366 +2,251 @@
 <html lang="ur" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MechPro Global - AI Mechanical Assistant</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; }
-    .chat-scroll::-webkit-scrollbar { width: 5px; }
+    body { font-family: system-ui, -apple-system, sans-serif; height: 100dvh; }
+    .chat-scroll::-webkit-scrollbar { width: 4px; }
     .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden">
+<body class="bg-slate-100 text-slate-800 flex flex-col overflow-hidden">
 
   <!-- Top Header -->
-  <header class="bg-slate-900 text-white px-3 py-2.5 flex items-center justify-between shadow z-20">
+  <header class="bg-slate-900 text-white px-3 py-2.5 flex items-center justify-between shadow-md shrink-0">
     <div class="flex items-center gap-2">
-      <button onclick="toggleSidebar()" class="p-1.5 bg-slate-800 rounded lg:hidden">☰</button>
-      <span class="text-amber-400 font-bold text-lg">⚙️ MechPro Global</span>
+      <button onclick="openApiModal()" id="apiBtn" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-lg shadow transition">
+        API Key 🔑
+      </button>
+      <select id="langSelect" onchange="changeLanguage()" class="bg-slate-800 text-white text-xs border border-slate-700 rounded-lg px-2 py-1.5 outline-none">
+        <option value="Urdu">اردو (Urdu)</option>
+        <option value="English">English</option>
+        <option value="Arabic">العربية (Arabic)</option>
+        <option value="Hindi">हिन्दी (Hindi)</option>
+      </select>
     </div>
     <div class="flex items-center gap-2">
-      <select id="langSelect" onchange="changeLang()" class="bg-slate-800 text-xs text-white border border-slate-600 rounded px-2 py-1.5">
-        <option value="Urdu (اردو) with English technical terms in brackets">اردو (Urdu)</option>
-        <option value="English">English</option>
-        <option value="Arabic (العربية) with English technical terms in brackets">العربية</option>
-        <option value="Hindi (हिन्दी) with English technical terms in brackets">हिन्दी</option>
-        <option value="Tagalog with English technical terms in brackets">Tagalog</option>
-        <option value="Bengali (বাংলা) with English technical terms in brackets">বাংলা</option>
-      </select>
-      <button onclick="openApiModal()" id="apiBtn" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-2.5 py-1.5 rounded shadow">
-        🔑 API Key
-      </button>
+      <span class="font-bold text-amber-400 text-base tracking-wide">MechPro Global ⚙️</span>
     </div>
   </header>
 
   <!-- Navigation Tabs -->
-  <nav class="bg-white border-b border-slate-200 flex text-xs font-bold text-slate-600">
-    <button onclick="switchTab('ai')" id="tab-ai" class="flex-1 py-2.5 border-b-2 border-amber-500 text-amber-600 bg-amber-50/50">🤖 AI اسسٹنٹ</button>
-    <button onclick="switchTab('prep')" id="tab-prep" class="flex-1 py-2.5 border-b-2 border-transparent">🛠️ انٹرویو و ٹولز</button>
-    <button onclick="switchTab('jobs')" id="tab-jobs" class="flex-1 py-2.5 border-b-2 border-transparent">💼 جاب پورٹل</button>
-    <button onclick="switchTab('auth')" id="tab-auth" class="flex-1 py-2.5 border-b-2 border-transparent">👤 اکاؤنٹ</button>
+  <nav class="bg-white border-b border-slate-200 flex justify-around text-xs font-semibold shrink-0">
+    <button onclick="switchTab('ai')" id="tab-ai" class="flex-1 py-2.5 text-amber-600 border-b-2 border-amber-500 bg-amber-50/40">🤖 AI اسسٹنٹ</button>
+    <button onclick="switchTab('tools')" id="tab-tools" class="flex-1 py-2.5 text-slate-600">🛠️ انٹرویو و ٹولز</button>
+    <button onclick="switchTab('jobs')" id="tab-jobs" class="flex-1 py-2.5 text-slate-600">💼 جاب پورٹل</button>
   </nav>
 
-  <!-- Main Workspace -->
-  <div class="flex-1 flex overflow-hidden relative">
-
-    <!-- Sidebar History -->
-    <aside id="sidebar" class="w-64 bg-slate-800 text-slate-200 flex-col border-l border-slate-700 hidden lg:flex absolute lg:static inset-y-0 right-0 z-30">
-      <div class="p-3 border-b border-slate-700 flex justify-between items-center">
-        <button onclick="createNewChat()" class="w-full bg-amber-500 text-slate-950 font-bold py-2 rounded text-xs">+ نئی چیٹ (New Machine)</button>
-        <button onclick="toggleSidebar()" class="lg:hidden mr-2 text-slate-400">✕</button>
+  <!-- Main Content Area -->
+  <main id="section-ai" class="flex-1 flex flex-col overflow-hidden">
+    <div id="chatBox" class="flex-1 overflow-y-auto p-3 space-y-3 chat-scroll">
+      <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200">
+        <h2 class="font-bold text-slate-800 text-sm mb-1">خوش آمدید! میں آپ کا AI مکینیکل اسسٹنٹ ہوں۔</h2>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          کسی بھی پمپ، کمپریسر، والو یا پرزے کی تصویر اپ لوڈ کریں۔ میں آپ کی منتخب کردہ زبان میں اس کے تمام پرزوں کے نام (انگریزی بریکٹ کے ساتھ)، کھولنے (Dismantling) اور دوبارہ جوڑنے (Assembly) کا مکمل طریقہ بتاؤں گا۔
+        </p>
       </div>
-      <div class="p-2 text-[11px] text-slate-400">محفوظ شدہ چیٹ ہسٹری:</div>
-      <div id="historyList" class="flex-1 overflow-y-auto px-2 space-y-1 text-xs"></div>
-    </aside>
+    </div>
 
-    <!-- TAB 1: AI ASSISTANT -->
-    <main id="view-ai" class="flex-1 flex flex-col bg-slate-50 overflow-hidden">
-      <div id="chatBox" class="flex-1 overflow-y-auto p-3 space-y-3 chat-scroll">
-        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm text-sm">
-          <p class="font-bold text-slate-800 mb-1">خوش آمدید! میں آپ کا AI مکینیکل اسسٹنٹ ہوں۔</p>
-          <p class="text-slate-600 text-xs leading-relaxed">کسی بھی پمپ، کمپریسر، والو یا پرزے کی تصویر اپ لوڈ کریں۔ میں آپ کی منتخب کردہ زبان میں اس کے تمام پرزوں کے نام (انگریزی بریکٹ کے ساتھ)، کھولنے (Dismantling) اور دوبارہ جوڑنے (Assembly) کا مکمل طریقہ بتاؤں گا۔</p>
-        </div>
+    <!-- Image Preview Bar -->
+    <div id="previewBar" class="hidden bg-slate-200 px-3 py-2 flex items-center justify-between border-t border-slate-300 shrink-0">
+      <div class="flex items-center gap-2">
+        <img id="previewImg" src="" class="h-12 w-12 object-cover rounded border border-slate-400" />
+        <span class="text-xs font-medium text-slate-700">تصویر منتخب ہو گئی ہے</span>
       </div>
+      <button onclick="clearImage()" class="text-red-600 text-xs font-bold px-2 py-1">✕ ہٹائیں</button>
+    </div>
 
-      <!-- Image Preview Bar -->
-      <div id="imgPreviewBar" class="hidden bg-slate-200 px-3 py-2 flex items-center justify-between border-t border-slate-300">
-        <div class="flex items-center gap-2">
-          <img id="previewThumb" src="" class="h-12 w-12 object-cover rounded border border-slate-400" />
-          <span class="text-xs font-bold text-slate-700">تصویر منسلک ہے</span>
-        </div>
-        <button onclick="clearImage()" class="text-xs bg-red-500 text-white px-2 py-1 rounded">ہٹائیں ✕</button>
-      </div>
+    <!-- Quick Prompt Chips -->
+    <div class="bg-slate-50 px-2 py-1.5 flex gap-1.5 overflow-x-auto border-t border-slate-200 shrink-0">
+      <button onclick="quickAsk('اس تصویر میں موجود مشین اور اس کے تمام پرزوں کے نام انگریزی بریکٹ کے ساتھ بتائیں۔')" class="whitespace-nowrap bg-white border border-slate-300 text-slate-700 text-[11px] px-2.5 py-1 rounded-full shadow-xs">🔍 پرزوں کی پہچان</button>
+      <button onclick="quickAsk('اس مشین کو کھولنے (Dismantling) اور دوبارہ جوڑنے (Assembly) کا مرحلہ وار طریقہ بتائیں۔')" class="whitespace-nowrap bg-white border border-slate-300 text-slate-700 text-[11px] px-2.5 py-1 rounded-full shadow-xs">🔧 کھولنے اور جوڑنے کا طریقہ</button>
+      <button onclick="quickAsk('اس کام کے لیے کون سے اوزار (Tools) اور سیفٹی احتیاطیں ضروری ہیں؟')" class="whitespace-nowrap bg-white border border-slate-300 text-slate-700 text-[11px] px-2.5 py-1 rounded-full shadow-xs">🧰 اوزار و سیفٹی</button>
+    </div>
 
-      <!-- Quick Prompts -->
-      <div class="px-3 py-1.5 bg-white border-t border-slate-200 flex gap-1.5 overflow-x-auto text-[11px]">
-        <button onclick="setPrompt('اس مشین کے تمام پرزوں (Parts) کی فہرست اور ان کا کام بتائیں')" class="whitespace-nowrap bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-full">🔍 پرزوں کی پہچان</button>
-        <button onclick="setPrompt('اسے محفوظ طریقے سے کھولنے (Dismantling) اور دوبارہ جوڑنے (Assembly) کا مرحلہ وار طریقہ بتائیں')" class="whitespace-nowrap bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-full">🔧 کھولنے اور جوڑنے کا طریقہ</button>
-        <button onclick="setPrompt('اس کام کے لیے کون سے اوزار (Tools) اور سیفٹی (Safety) ضروری ہیں؟')" class="whitespace-nowrap bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-full">🧰 اوزار و سیفٹی</button>
-      </div>
+    <!-- Input Bar -->
+    <div class="bg-white p-2 border-t border-slate-300 flex items-center gap-2 shrink-0">
+      <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+      <button onclick="document.getElementById('imageInput').click()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 p-2.5 rounded-xl text-base shrink-0" title="تصویر منتخب کریں">
+        📷
+      </button>
+      <input type="text" id="userPrompt" placeholder="سوال لکھیں یا تصویر بھیجیں..." class="flex-1 bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-amber-500" />
+      <button onclick="sendMessage()" id="sendBtn" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs shrink-0">
+        بھیجیں
+      </button>
+    </div>
+  </main>
 
-      <!-- Input Box -->
-      <div class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2">
-        <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 border border-slate-300 p-2.5 rounded-lg text-lg" title="تصویر اپ لوڈ کریں">
-          📷
-          <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-        </label>
-        <input type="text" id="userPrompt" placeholder="مشین کا نام یا سوال لکھیں..." class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500" />
-        <button onclick="sendMessage()" id="sendBtn" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm">بھیجیں</button>
-      </div>
-    </main>
+  <!-- Tools Section -->
+  <section id="section-tools" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+      <h3 class="font-bold text-sm text-slate-800 mb-2">🛠️ مکینیکل فٹر کوئیک گائیڈ</h3>
+      <ul class="text-xs text-slate-600 space-y-2 list-disc pr-4">
+        <li><strong>Flange Alignment:</strong> بولٹ ٹائٹ کرتے وقت ہمیشہ Star Pattern (کراس ترتیب) استعمال کریں۔</li>
+        <li><strong>Mechanical Seal:</strong> سیل فٹ کرتے وقت شافٹ اور سیل فیس کو بالکل صاف رکھیں اور خشک نہ چلائیں۔</li>
+        <li><strong>Bearing Fitment:</strong> بیئرنگ چڑھاتے وقت ہمیشہ اندرونی رنگ (Inner Race) پر چوٹ یا پریس لگائیں۔</li>
+      </ul>
+    </div>
+  </section>
 
-    <!-- TAB 2: INTERVIEW & TOOLS -->
-    <main id="view-prep" class="hidden flex-1 overflow-y-auto p-3 space-y-4 bg-slate-50">
-      <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-        <label class="block text-xs font-bold text-slate-700 mb-1">اپنا مکینیکل ٹریڈ (Trade) منتخب کریں:</label>
-        <select id="tradeSelect" onchange="renderTradePrep()" class="w-full border border-slate-300 rounded-lg p-2 text-sm font-bold bg-slate-50">
-          <option value="fitter">Mechanical / General Fitter (مکینیکل فٹر)</option>
-          <option value="pipe">Pipe Fitter (پائپ فٹر)</option>
-          <option value="helper">Mechanical Helper (مکینیکل ہیلپر)</option>
-          <option value="engineer">Mechanical Engineer (مکینیکل انجینئر)</option>
-        </select>
-      </div>
-
-      <div id="toolsSection" class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"></div>
-      <div id="qaSection" class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2.5"></div>
-    </main>
-
-    <!-- TAB 3: JOB PORTAL -->
-    <main id="view-jobs" class="hidden flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50">
-      <div class="bg-slate-900 text-white p-3 rounded-xl flex justify-between items-center">
-        <div>
-          <h2 class="font-bold text-sm">انڈسٹریل جاب پورٹل</h2>
-          <p class="text-[11px] text-slate-300">کمپنیاں جاب پوسٹ کریں اور ورکرز اپلائی کریں</p>
-        </div>
-        <button onclick="toggleJobForm()" class="bg-amber-500 text-slate-950 font-bold text-xs px-3 py-1.5 rounded">+ جاب پوسٹ کریں</button>
-      </div>
-
-      <div id="postJobForm" class="hidden bg-white p-3 rounded-xl border border-amber-400 space-y-2 text-xs">
-        <p class="font-bold text-slate-800">نئی نوکری کا اشتہار شائع کریں (کمپنی اکاؤنٹ):</p>
-        <input id="jobTitle" placeholder="عہدہ (مثلاً: Pipe Fitter / Mechanical Helper)" class="w-full border p-2 rounded" />
-        <input id="jobCompany" placeholder="کمپنی کا نام اور ملک (مثلاً: Al-Harbi Contracting, Saudi Arabia)" class="w-full border p-2 rounded" />
-        <input id="jobSalary" placeholder="تنخواہ و سہولیات (مثلاً: 2200 SAR + Accommodation)" class="w-full border p-2 rounded" />
-        <button onclick="addJob()" class="w-full bg-slate-900 text-white font-bold py-2 rounded">اشتہار شائع کریں</button>
-      </div>
-
-      <div id="jobsList" class="space-y-2.5"></div>
-    </main>
-
-    <!-- TAB 4: ACCOUNT & AUTH -->
-    <main id="view-auth" class="hidden flex-1 overflow-y-auto p-3 bg-slate-50">
-      <div class="max-w-md mx-auto bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3 text-xs">
-        <div class="flex border rounded-lg overflow-hidden font-bold">
-          <button onclick="setRole('Worker')" id="roleWorker" class="flex-1 py-2 bg-amber-500 text-slate-950">ورکر / ٹیکنیشن</button>
-          <button onclick="setRole('Company')" id="roleCompany" class="flex-1 py-2 bg-slate-100 text-slate-600">کمپنی / ایمپلائر</button>
-        </div>
-        <p id="roleLabel" class="font-bold text-sm text-slate-800">ورکر رجسٹریشن / لاگ اِن فارم</p>
-        <input type="text" placeholder="پورا نام یا کمپنی کا نام" class="w-full border p-2.5 rounded-lg" />
-        <input type="email" placeholder="ای میل ایڈریس یا موبائل نمبر" class="w-full border p-2.5 rounded-lg" />
-        <input type="password" placeholder="پاس ورڈ درج کریں" class="w-full border p-2.5 rounded-lg" />
-        
-        <div class="flex items-center justify-between bg-slate-50 p-2 rounded border">
-          <input type="text" placeholder="OTP کوڈ درج کریں" class="bg-transparent focus:outline-none w-1/2" />
-          <button onclick="resendOtp()" id="otpBtn" class="text-amber-600 font-bold underline">کوڈ دوبارہ منگوائیں (Resend)</button>
-        </div>
-
-        <button onclick="alert('اکاؤنٹ لاگ اِن ہو گیا!')" class="w-full bg-slate-900 text-white font-bold py-2.5 rounded-lg text-sm">سائن اِن کریں (Sign In)</button>
-        <button onclick="alert('Google Account سے منسلک ہو رہا ہے...')" class="w-full border border-slate-300 py-2.5 rounded-lg font-bold flex items-center justify-center gap-2">
-          <span>🌐</span> Continue with Google
-        </button>
-      </div>
-    </main>
-
-  </div>
+  <!-- Jobs Section -->
+  <section id="section-jobs" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+      <h3 class="font-bold text-sm text-slate-800 mb-1">💼 گلف و مقامی مکینیکل جابز تیاری</h3>
+      <p class="text-xs text-slate-600">پائپ فٹر، مکینیکل فٹر اور پمپ ٹیکنیشن کے انٹرویو سوالات کے لیے AI اسسٹنٹ ٹیب میں جا کر کسی بھی پرزے کی تصویر اپ لوڈ کریں۔</p>
+    </div>
+  </section>
 
   <!-- API Key Modal -->
   <div id="apiModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl max-w-sm w-full p-4 space-y-3">
-      <h3 class="font-bold text-base text-slate-900">🔑 Google Gemini API Key</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">تصویر پہچاننے والے AI کو چلانے کے لیے <b>aistudio.google.com</b> سے اپنی مفت API Key کاپی کر کے نیچے پیسٹ کریں:</p>
-      <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-lg p-2.5 text-xs font-mono" dir="ltr" />
-      <div class="flex gap-2">
-        <button onclick="saveApiKey()" class="flex-1 bg-amber-500 font-bold py-2 rounded-lg text-xs text-slate-950">محفوظ کریں (Save)</button>
-        <button onclick="closeApiModal()" class="px-4 py-2 bg-slate-200 rounded-lg text-xs font-bold">بند کریں</button>
+    <div class="bg-white rounded-2xl p-4 w-full max-w-sm shadow-xl">
+      <h3 class="font-bold text-slate-800 text-sm mb-1">🔑 Google Gemini API Key درج کریں</h3>
+      <p class="text-[11px] text-slate-500 mb-3">اپنی مفت API Key یہاں پیسٹ کریں تاکہ تصویر کی شناخت اور AI جوابات چالو ہو سکیں۔</p>
+      <input type="text" id="apiKeyInput" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs mb-3 outline-none focus:border-amber-500" dir="ltr" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeApiModal()" class="px-3 py-1.5 text-xs text-slate-600 font-medium">منسوخ</button>
+        <button onclick="saveApiKey()" class="bg-amber-500 text-slate-950 font-bold px-4 py-1.5 rounded-lg text-xs">محفوظ کریں (Save)</button>
       </div>
     </div>
   </div>
 
   <script>
-    let apiKey = localStorage.getItem('mechpro_api_key') || '';
-    let currentImageBase64 = null;
-    let currentImageMime = null;
-    let chats = JSON.parse(localStorage.getItem('mechpro_chats') || '[]');
-    let currentChatId = null;
+    let base64Image = null;
+    let imageMimeType = "image/jpeg";
 
-    const tradeData = {
-      fitter: {
-        tools: [
-          { name: 'Vernier Caliper (ورنیئر کیلیپر)', desc: 'اندرونی، بیرونی قطر اور گہرائی ناپنے کے لیے', icon: '📏' },
-          { name: 'Torque Wrench (ٹارک رینچ)', desc: 'بولٹس کو مقررہ طاقت (Torque) سے کسنے کے لیے', icon: '🔧' },
-          { name: 'Dial Indicator (ڈائل انڈیکیٹر)', desc: 'پمپ اور موٹر کی شافٹ الائنمنٹ چیک کرنے کے لیے', icon: '⏲️' }
-        ],
-        qa: [
-          { q: 'Centrifugal Pump میں Mechanical Seal کا کیا کام ہے؟', a: 'یہ گھومتی ہوئی شافٹ (Rotating Shaft) اور پمپ کیسنگ کے درمیان سے مائع (Fluid) کے رساؤ (Leakage) کو روکتی ہے۔' },
-          { q: 'Gasket کیوں استعمال کیا جاتا ہے؟', a: 'دو فلینجز (Flanges) یا دھاتی سطحوں کے جوڑ کو سیل کرنے کے لیے تاکہ پریشر لیک نہ ہو۔' }
-        ]
-      },
-      pipe: {
-        tools: [
-          { name: 'Pipe Wrench (پائپ رینچ)', desc: 'گول پائپوں کو پکڑنے اور گھمانے کے لیے', icon: '🗜️' },
-          { name: 'Spirit Level (اسپرٹ لیول)', desc: 'پائپ لائن کا لیول اور سلوپ (Slope) چیک کرنے کے لیے', icon: '📐' }
-        ],
-        qa: [
-          { q: '45° اور 90° Elbow میں کیا فرق ہے؟', a: '90° Elbow پائپ لائن کا رخ مکمل زاویہ قائمہ پر موڑتی ہے جبکہ 45° Elbow ترچھا موڑ دیتی ہے۔' },
-          { q: 'Flange بولٹنگ کا درست طریقہ کیا ہے؟', a: 'ہمیشہ ستارہ نما ترتیب (Star / Cross Pattern) میں بولٹس کسے جاتے ہیں تاکہ گیسکٹ پر برابر دباؤ پڑے۔' }
-        ]
-      },
-      helper: {
-        tools: [
-          { name: 'Combination Spanner Set', desc: 'مختلف سائز کے نٹ بولٹ کھولنے اور کسنے کے لیے', icon: '🔧' },
-          { name: 'Wire Brush & Scraper', desc: 'فلینج اور پرزوں سے زنگ اور پرانا گیسکٹ صاف کرنے کے لیے', icon: '🪥' }
-        ],
-        qa: [
-          { q: 'کام شروع کرنے سے پہلے کون سی PPE لازمی ہیں؟', a: 'سیفٹی ہیلمٹ، سیفٹی شوز، چشمہ (Goggles)، اور دستانے (Gloves) لازمی ہیں۔' }
-        ]
-      },
-      engineer: {
-        tools: [
-          { name: 'Laser Alignment System', desc: 'روٹیٹنگ مشینری کی درست شافٹ الائنمنٹ کے لیے', icon: '📡' },
-          { name: 'Vibration Analyzer', desc: 'بیئرنگ اور روٹر کی خرابی قبل از وقت جانچنے کے لیے', icon: '📈' }
-        ],
-        qa: [
-          { q: 'Cavitation کیا ہے اور پمپ پر اس کا کیا اثر ہوتا ہے؟', a: 'سکشن پریشر ویپر پریشر سے کم ہونے پر بلبلے بنتے اور پھٹتے ہیں جس سے Impeller کو نقصان پہنچتا ہے۔' }
-        ]
+    window.onload = function() {
+      const savedKey = localStorage.getItem("mechpro_api_key");
+      if (savedKey) {
+        updateApiBtnState(true);
       }
     };
 
-    let jobs = [
-      { title: 'Mechanical Fitter (Rotating Equipment)', company: 'Full Vision Industrial Co. - Saudi Arabia', salary: '2,500 SAR + Food & Accommodation' },
-      { title: 'Pipe Fitter & Fabricator', company: 'Al-Mansoor Engineering - UAE', salary: '2,200 AED + Overtime' },
-      { title: 'Mechanical Helper', company: 'Multan Industrial Estate - Pakistan', salary: '45,000 PKR' }
-    ];
-
-    function init() {
-      if (apiKey) document.getElementById('apiBtn').innerText = '✅ API فعال ہے';
-      renderHistory();
-      renderTradePrep();
-      renderJobs();
-    }
-
-    function switchTab(tab) {
-      ['ai', 'prep', 'jobs', 'auth'].forEach(t => {
-        document.getElementById('view-' + t).classList.add('hidden');
-        document.getElementById('tab-' + t).className = 'flex-1 py-2.5 border-b-2 border-transparent';
-      });
-      document.getElementById('view-' + tab).classList.remove('hidden');
-      document.getElementById('tab-' + tab).className = 'flex-1 py-2.5 border-b-2 border-amber-500 text-amber-600 bg-amber-50/50';
-    }
-
-    function toggleSidebar() {
-      const sb = document.getElementById('sidebar');
-      sb.classList.toggle('hidden');
-      sb.classList.toggle('flex');
-    }
-
     function openApiModal() {
-      document.getElementById('apiKeyInput').value = apiKey;
-      document.getElementById('apiModal').classList.remove('hidden');
+      document.getElementById("apiKeyInput").value = localStorage.getItem("mechpro_api_key") || "";
+      document.getElementById("apiModal").classList.remove("hidden");
     }
 
     function closeApiModal() {
-      document.getElementById('apiModal').classList.add('hidden');
+      document.getElementById("apiModal").classList.add("hidden");
     }
 
     function saveApiKey() {
-      apiKey = document.getElementById('apiKeyInput').value.trim();
-      localStorage.setItem('mechpro_api_key', apiKey);
-      document.getElementById('apiBtn').innerText = apiKey ? '✅ API فعال ہے' : '🔑 API Key';
+      const key = document.getElementById("apiKeyInput").value.trim();
+      if (!key) {
+        alert("براہ کرم درست API Key درج کریں۔");
+        return;
+      }
+      localStorage.setItem("mechpro_api_key", key);
+      updateApiBtnState(true);
       closeApiModal();
     }
 
-    function handleImageUpload(e) {
-      const file = e.target.files[0];
+    function updateApiBtnState(active) {
+      const btn = document.getElementById("apiBtn");
+      if (active) {
+        btn.textContent = "✅ API فعال ہے";
+        btn.className = "bg-emerald-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow";
+      }
+    }
+
+    function switchTab(tab) {
+      ["ai", "tools", "jobs"].forEach(t => {
+        document.getElementById("section-" + t).classList.add("hidden");
+        document.getElementById("tab-" + t).className = "flex-1 py-2.5 text-slate-600";
+      });
+      document.getElementById("section-" + tab).classList.remove("hidden");
+      document.getElementById("tab-" + tab).className = "flex-1 py-2.5 text-amber-600 border-b-2 border-amber-500 bg-amber-50/40";
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
       if (!file) return;
-      currentImageMime = file.type;
+      imageMimeType = file.type || "image/jpeg";
       const reader = new FileReader();
-      reader.onload = function(ev) {
-        document.getElementById('previewThumb').src = ev.target.result;
-        document.getElementById('imgPreviewBar').classList.remove('hidden');
-        currentImageBase64 = ev.target.result.split(',')[1];
+      reader.onload = function(e) {
+        document.getElementById("previewImg").src = e.target.result;
+        document.getElementById("previewBar").classList.remove("hidden");
+        base64Image = e.target.result.split(",")[1];
       };
       reader.readAsDataURL(file);
     }
 
     function clearImage() {
-      currentImageBase64 = null;
-      currentImageMime = null;
-      document.getElementById('imageInput').value = '';
-      document.getElementById('imgPreviewBar').classList.add('hidden');
+      base64Image = null;
+      document.getElementById("imageInput").value = "";
+      document.getElementById("previewBar").classList.add("hidden");
     }
 
-    function setPrompt(text) {
-      document.getElementById('userPrompt').value = text;
+    function quickAsk(text) {
+      document.getElementById("userPrompt").value = text;
+      sendMessage();
     }
 
-    function createNewChat() {
-      currentChatId = null;
-      document.getElementById('chatBox').innerHTML = `
-        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm text-sm">
-          <p class="font-bold text-slate-800">نئی مشین چیٹ شروع ہو گئی ہے!</p>
-          <p class="text-slate-600 text-xs mt-1">تصویر اپ لوڈ کریں یا مشین کا نام لکھ کر سوال پوچھیں۔</p>
-        </div>`;
-      if (window.innerWidth < 1024) toggleSidebar();
-    }
-
-    function saveToHistory(title, userMsg, aiMsg) {
-      if (!currentChatId) {
-        currentChatId = Date.now().toString();
-        chats.unshift({ id: currentChatId, title: title.slice(0, 28), messages: [] });
-      }
-      const chat = chats.find(c => c.id === currentChatId);
-      if (chat) {
-        chat.messages.push({ user: userMsg, ai: aiMsg });
-        localStorage.setItem('mechpro_chats', JSON.stringify(chats));
-        renderHistory();
-      }
-    }
-
-    function renderHistory() {
-      const list = document.getElementById('historyList');
-      list.innerHTML = chats.map(c => `
-        <button onclick="loadChat('${c.id}')" class="w-full text-right p-2 rounded hover:bg-slate-700 truncate block border-b border-slate-700/50">
-          ⚙️ ${c.title}
-        </button>
-      `).join('');
-    }
-
-    function loadChat(id) {
-      const chat = chats.find(c => c.id === id);
-      if (!chat) return;
-      currentChatId = id;
-      const box = document.getElementById('chatBox');
-      box.innerHTML = '';
-      chat.messages.forEach(m => {
-        appendBubble('user', m.user);
-        appendBubble('ai', m.ai);
-      });
-      if (window.innerWidth < 1024) toggleSidebar();
-    }
-
-    function appendBubble(sender, text, imgSrc = null) {
-      const box = document.getElementById('chatBox');
-      const div = document.createElement('div');
-      if (sender === 'user') {
-        div.className = 'bg-amber-100 border border-amber-300 p-3 rounded-xl text-sm mr-8';
-        div.innerHTML = (imgSrc ? `<img src="${imgSrc}" class="max-h-40 rounded mb-2 border" />` : '') + `<p>${text}</p>`;
-      } else {
-        div.className = 'bg-white border border-slate-200 p-3.5 rounded-xl text-sm shadow-sm ml-4 whitespace-pre-wrap leading-relaxed';
-        div.innerText = text;
-      }
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+    function appendMessage(sender, htmlContent) {
+      const chatBox = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = sender === "user"
+        ? "bg-amber-100 border border-amber-300 p-3 rounded-xl text-xs text-slate-900 mr-6"
+        : "bg-white border border-slate-200 p-3.5 rounded-xl text-xs text-slate-800 shadow-sm leading-relaxed whitespace-pre-wrap";
+      div.innerHTML = htmlContent;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
     }
 
     async function sendMessage() {
-      const promptInput = document.getElementById('userPrompt');
-      const text = promptInput.value.trim() || (currentImageBase64 ? 'اس مشین کی شناخت کریں، اس کے پارٹس، کھولنے اور بند کرنے کا مکمل طریقہ بتائیں۔' : '');
-      if (!text && !currentImageBase64) return;
-
+      const apiKey = localStorage.getItem("mechpro_api_key");
       if (!apiKey) {
         openApiModal();
         return;
       }
 
-      const imgPreview = currentImageBase64 ? document.getElementById('previewThumb').src : null;
-      appendBubble('user', text, imgPreview);
-      promptInput.value = '';
+      const promptInput = document.getElementById("userPrompt");
+      const promptText = promptInput.value.trim() || (base64Image ? "اس تصویر میں موجود مشین یا پرزے کی شناخت کریں، تمام حصوں کے نام انگریزی بریکٹ کے ساتھ لکھیں، اور کھولنے و جوڑنے کا طریقہ بتائیں۔" : "");
 
-      const btn = document.getElementById('sendBtn');
-      btn.disabled = true;
-      btn.innerText = '⏳...';
+      if (!promptText && !base64Image) return;
 
-      const lang = document.getElementById('langSelect').value;
-      const systemInstruction = `You are an expert Senior Mechanical Fitter and Industrial Maintenance Engineer. Respond strictly in ${lang}. Whenever a user uploads a machine/pump/valve/part image or asks a question, provide: 1) Machine/Part Identification, 2) Complete Parts List (with English technical terms in brackets), 3) Step-by-step Dismantling procedure, 4) Step-by-step Assembly procedure, and 5) Required Tools & Safety Precautions.`;
+      const lang = document.getElementById("langSelect").value;
+      appendMessage("user", (base64Image ? "📷 [تصویر منسلک ہے]<br>" : "") + promptText);
+      promptInput.value = "";
 
-      const parts = [{ text: system
+      const loadingDiv = appendMessage("ai", "⏳ AI تجزیہ کر رہا ہے، براہ کرم انتظار کریں...");
+
+      const systemInstruction = `You are MechPro Global, an expert industrial mechanical engineer and fitter trainer. Respond strictly in ${lang} language. Always keep technical mechanical part names in English inside parentheses, e.g., امپیلر (Impeller). Provide clear part identification, dismantling steps, assembly steps, required tools, and safety precautions.`;
+
+      const parts = [{ text: systemInstruction + "\n\nUser Request: " + promptText }];
+      if (base64Image) {
+        parts.push({
+          inline_data: {
+            mime_type: imageMimeType,
+            data: base64Image
+          }
+        });
+      }
+
+      const currentImg = base64Image;
+      clearImage();
+
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: parts }] })
+        });
+
+        const data = await response.json();
+        if (data.error) {
+          loadingDiv.textContent = "❌ API ایرر: " + data.error.message;
+        } else if (data.candidates && data.candidates[0].content) {
+          loadingDiv.textContent = data.candidates[0].content.parts[0].text;
+        } else {
+          loadingDiv.textContent = "⚠️ جواب موصول نہیں ہو سکا، دوبارہ کوشش کریں۔";
+        }
+      } catch (err) {
+        loadingDiv.textContent = "❌ نیٹ ورک یا کنکشن ایرر: " + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
