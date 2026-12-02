@@ -3,48 +3,124 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MechPro Global - AI Mechanical Assistant</title>
+  <title>MechPro Global v2.0 - Complete Industrial Ecosystem</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; height: 100dvh; }
-    .chat-scroll::-webkit-scrollbar { width: 4px; }
-    .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .scroll-thin::-webkit-scrollbar { width: 4px; height: 4px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .ltr-num { direction: ltr; display: inline-block; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 flex flex-col overflow-hidden">
 
   <!-- Top Header -->
-  <header class="bg-slate-900 text-white px-3 py-2.5 flex items-center justify-between shadow-md shrink-0">
-    <div class="flex items-center gap-2">
-      <button onclick="openApiModal()" id="apiBtn" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-lg shadow transition">
+  <header class="bg-slate-900 text-white px-3 py-2 flex items-center justify-between shadow-md shrink-0">
+    <div class="flex items-center gap-1.5">
+      <button onclick="openApiModal()" id="apiBtn" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] px-2.5 py-1.5 rounded-lg shadow">
         API Key 🔑
       </button>
-      <select id="langSelect" onchange="changeLanguage()" class="bg-slate-800 text-white text-xs border border-slate-700 rounded-lg px-2 py-1.5 outline-none">
-        <option value="Urdu">اردو (Urdu)</option>
+      <button onclick="openAuthModal()" id="authBtn" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] px-2.5 py-1.5 rounded-lg shadow">
+        لاگ ان / اکاؤنٹ 👤
+      </button>
+      <select id="langSelect" class="bg-slate-800 text-white text-[11px] border border-slate-700 rounded-lg px-1.5 py-1.5 outline-none">
+        <option value="Urdu">اردو</option>
         <option value="English">English</option>
-        <option value="Arabic">العربية (Arabic)</option>
-        <option value="Hindi">हिन्दी (Hindi)</option>
+        <option value="Arabic">العربية</option>
+        <option value="Hindi">हिन्दी</option>
       </select>
     </div>
-    <div class="flex items-center gap-2">
-      <span class="font-bold text-amber-400 text-base tracking-wide">MechPro Global ⚙️</span>
-    </div>
+    <div class="font-extrabold text-amber-400 text-sm tracking-wide">MechPro Global ⚙️</div>
   </header>
 
-  <!-- Navigation Tabs -->
-  <nav class="bg-white border-b border-slate-200 flex justify-around text-xs font-semibold shrink-0">
-    <button onclick="switchTab('ai')" id="tab-ai" class="flex-1 py-2.5 text-amber-600 border-b-2 border-amber-500 bg-amber-50/40">🤖 AI اسسٹنٹ</button>
-    <button onclick="switchTab('tools')" id="tab-tools" class="flex-1 py-2.5 text-slate-600">🛠️ انٹرویو و ٹولز</button>
-    <button onclick="switchTab('jobs')" id="tab-jobs" class="flex-1 py-2.5 text-slate-600">💼 جاب پورٹل</button>
+  <!-- Main Navigation Tabs (Home = Job Portal First) -->
+  <nav class="bg-white border-b border-slate-200 flex text-[11px] font-bold shrink-0 overflow-x-auto scroll-thin">
+    <button onclick="switchTab('home')" id="tab-home" class="flex-1 min-w-[75px] py-2.5 text-amber-600 border-b-2 border-amber-500 bg-amber-50/50">🏠 ہوم (Jobs)</button>
+    <button onclick="switchTab('library')" id="tab-library" class="flex-1 min-w-[85px] py-2.5 text-slate-600">📚 ٹریڈ لائبریری</button>
+    <button onclick="switchTab('ai')" id="tab-ai" class="flex-1 min-w-[80px] py-2.5 text-slate-600">🤖 AI اسسٹنٹ</button>
+    <button onclick="switchTab('cv')" id="tab-cv" class="flex-1 min-w-[80px] py-2.5 text-slate-600">📄 سی وی / ورکرز</button>
   </nav>
 
-  <!-- Main Content Area -->
-  <main id="section-ai" class="flex-1 flex flex-col overflow-hidden">
-    <div id="chatBox" class="flex-1 overflow-y-auto p-3 space-y-3 chat-scroll">
-      <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="font-bold text-slate-800 text-sm mb-1">خوش آمدید! میں آپ کا AI مکینیکل اسسٹنٹ ہوں۔</h2>
+  <!-- ==================== 1. HOME PAGE (LIVE JOB PORTAL) ==================== -->
+  <section id="section-home" class="flex-1 overflow-y-auto p-3 space-y-3 scroll-thin">
+    <!-- Hero Banner & Post Job Button -->
+    <div class="bg-gradient-to-l from-slate-900 to-slate-800 text-white p-4 rounded-2xl shadow">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h1 class="font-bold text-sm text-amber-400">مکینیکل و انڈسٹریل جاب پورٹل</h1>
+          <p class="text-[11px] text-slate-300 mt-0.5">Helper سے Senior Engineer تک تازہ نوکریاں تلاش کریں یا پوسٹ کریں</p>
+        </div>
+        <button onclick="togglePostJobForm()" class="bg-amber-500 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl shadow shrink-0">
+          + جاب پوسٹ کریں
+        </button>
+      </div>
+    </div>
+
+    <!-- Company Job Post Form (Hidden by Default) -->
+    <div id="postJobBox" class="hidden bg-white p-4 rounded-2xl border-2 border-amber-400 shadow-md space-y-2.5">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-sm text-slate-800">🏢 نئی جاب اپ لوڈ کریں (Company Portal)</h3>
+        <button onclick="togglePostJobForm()" class="text-xs text-red-600 font-bold">✕ بند کریں</button>
+      </div>
+      <input type="text" id="jobTitle" placeholder="عہدہ (مثلاً: Pipe Fitter / Mechanical Fitter)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" id="jobCompany" placeholder="کمپنی کا نام" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+        <input type="text" id="jobLocation" placeholder="شہر / ملک (مثلاً: Jubail, KSA)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="jobTrade" class="border border-slate-300 rounded-lg px-2 py-2 text-xs">
+          <option value="Pipe Fitter">Pipe Fitter</option>
+          <option value="Mechanical Fitter">Mechanical Fitter</option>
+          <option value="Pump & Seal Tech">Pump & Seal Tech</option>
+          <option value="Welder / Fabricator">Welder / Fabricator</option>
+          <option value="Mechanical Helper">Mechanical Helper</option>
+        </select>
+        <input type="text" id="jobSalary" placeholder="تنخواہ (مثلاً: 2200 SAR + Food)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <input type="text" id="jobContact" placeholder="رابطہ / WhatsApp نمبر" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" dir="ltr" />
+      <button onclick="publishJob()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs shadow">
+        ✅ ہوم پیج پر جاب پبلش کریں
+      </button>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <div class="flex gap-2">
+      <input type="text" id="jobSearchInput" onkeyup="renderJobs()" placeholder="🔍 جاب، کمپنی یا ملک تلاش کریں..." class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none" />
+      <select id="jobFilterTrade" onchange="renderJobs()" class="bg-white border border-slate-300 rounded-xl px-2 py-2 text-xs outline-none">
+        <option value="ALL">تمام ٹریڈز</option>
+        <option value="Pipe Fitter">Pipe Fitter</option>
+        <option value="Mechanical Fitter">Mechanical Fitter</option>
+        <option value="Pump & Seal Tech">Pump & Seal</option>
+        <option value="Welder / Fabricator">Welder</option>
+        <option value="Mechanical Helper">Helper</option>
+      </select>
+    </div>
+
+    <!-- Jobs List Container -->
+    <div id="jobsFeed" class="space-y-2.5"></div>
+  </section>
+
+  <!-- ==================== 2. TRADE LIBRARY (0 TO 100 ILLUSTRATED) ==================== -->
+  <section id="section-library" class="hidden flex-1 overflow-y-auto p-3 space-y-3 scroll-thin">
+    <div class="bg-slate-900 text-white p-3.5 rounded-2xl">
+      <h2 class="font-bold text-sm text-amber-400">📚 زیرو سے 100 مکینیکل انٹرویو و تصویری لائبریری</h2>
+      <p class="text-[11px] text-slate-300 mt-0.5">کسی بھی ٹریڈ فولڈر کو منتخب کریں اور ڈایاگرامز کے ساتھ سوال و جواب پڑھیں</p>
+    </div>
+
+    <!-- Trade Folder Pills -->
+    <div class="flex gap-1.5 overflow-x-auto pb-1 scroll-thin" id="tradePills"></div>
+
+    <!-- Selected Trade Illustrated Content -->
+    <div id="tradeContent" class="space-y-3"></div>
+  </section>
+
+  <!-- ==================== 3. AI ASSISTANT (WITH AUTO PART DIAGRAMS) ==================== -->
+  <main id="section-ai" class="hidden flex-1 flex flex-col overflow-hidden">
+    <div id="chatBox" class="flex-1 overflow-y-auto p-3 space-y-3 scroll-thin">
+      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="font-bold text-slate-800 text-sm mb-1">🤖 AI مکینیکل اسسٹنٹ (تصویری پرزوں کے ساتھ)</h2>
         <p class="text-xs text-slate-600 leading-relaxed">
-          کسی بھی پمپ، کمپریسر، والو یا پرزے کی تصویر اپ لوڈ کریں۔ میں آپ کی منتخب کردہ زبان میں اس کے تمام پرزوں کے نام (انگریزی بریکٹ کے ساتھ)، کھولنے (Dismantling) اور دوبارہ جوڑنے (Assembly) کا مکمل طریقہ بتاؤں گا۔
+          کسی بھی پمپ، والو، فلینج یا مشین کی تصویر اپ لوڈ کریں۔ AI صاف کارڈز میں جواب دے گا اور <strong>ہر پرزے کے نام کے نیچے اس کا تکنیکی ڈایاگرام اور اصل تصویر کا بٹن</strong> خودکار لگا دے گا۔
         </p>
       </div>
     </div>
@@ -52,113 +128,409 @@
     <!-- Image Preview Bar -->
     <div id="previewBar" class="hidden bg-slate-200 px-3 py-2 flex items-center justify-between border-t border-slate-300 shrink-0">
       <div class="flex items-center gap-2">
-        <img id="previewImg" src="" class="h-12 w-12 object-cover rounded border border-slate-400" />
-        <span class="text-xs font-medium text-slate-700">تصویر منتخب ہو گئی ہے</span>
+        <img id="previewImg" src="" class="h-12 w-12 object-cover rounded-lg border border-slate-400" />
+        <span class="text-xs font-bold text-slate-700">تصویر تجزیے کے لیے تیار ہے</span>
       </div>
       <button onclick="clearImage()" class="text-red-600 text-xs font-bold px-2 py-1">✕ ہٹائیں</button>
     </div>
 
-    <!-- Quick Prompt Chips -->
-    <div class="bg-slate-50 px-2 py-1.5 flex gap-1.5 overflow-x-auto border-t border-slate-200 shrink-0">
-      <button onclick="quickAsk('اس تصویر میں موجود مشین اور اس کے تمام پرزوں کے نام انگریزی بریکٹ کے ساتھ بتائیں۔')" class="whitespace-nowrap bg-white border border-slate-300 text-slate-700 text-[11px] px-2.5 py-1 rounded-full shadow-xs">🔍 پرزوں کی پہچان</button>
-      <button onclick="quickAsk('اس مشین کو کھولنے (Dismantling) اور دوبارہ جوڑنے (Assembly) کا مرحلہ وار طریقہ بتائیں۔')" class="whitespace-nowrap bg-white border border-slate-300 text-slate-700 text-[11px] px-2.5 py-1 rounded-full shadow-xs">🔧 کھولنے اور جوڑنے کا طریقہ</button>
-      <button onclick="quickAsk('اس کام کے لیے کون سے اوزار (Tools) اور سیفٹی احتیاطیں ضروری ہیں؟')" class="whitespace-nowrap bg-white border border-slate-300 text-slate-700 text-[11px] px-2.5 py-1 rounded-full shadow-xs">🧰 اوزار و سیفٹی</button>
+    <!-- Quick Chips -->
+    <div class="bg-slate-50 px-2 py-1.5 flex gap-1.5 overflow-x-auto border-t border-slate-200 shrink-0 scroll-thin">
+      <button onclick="quickAsk('اس تصویر میں موجود مشین اور اس کے تمام پرزوں کے نام انگریزی بریکٹ کے ساتھ بتائیں۔')" class="whitespace-nowrap bg-white border border-slate-300 text-slate-700 text-[11px] px-2.5 py-1 rounded-full">🔍 پرزوں کی پہچان</button>
+      <button onclick="quickAsk('اس مشین کو کھولنے (Dismantling) اور دوبارہ جوڑنے (Assembly) کا مرحلہ وار طریقہ بتائیں۔')" class="whitespace-nowrap bg-white border border-slate-300 text-slate-700 text-[11px] px-2.5 py-1 rounded-full">🔧 کھولنے اور جوڑنے کا طریقہ</button>
+      <button onclick="quickAsk('اس کام کے لیے کون سے اوزار (Tools) اور سیفٹی احتیاطیں ضروری ہیں؟')" class="whitespace-nowrap bg-white border border-slate-300 text-slate-700 text-[11px] px-2.5 py-1 rounded-full">🧰 اوزار و سیفٹی</button>
     </div>
 
     <!-- Input Bar -->
     <div class="bg-white p-2 border-t border-slate-300 flex items-center gap-2 shrink-0">
       <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-      <button onclick="document.getElementById('imageInput').click()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 p-2.5 rounded-xl text-base shrink-0" title="تصویر منتخب کریں">
-        📷
-      </button>
+      <button onclick="document.getElementById('imageInput').click()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 p-2.5 rounded-xl text-base shrink-0">📷</button>
       <input type="text" id="userPrompt" placeholder="سوال لکھیں یا تصویر بھیجیں..." class="flex-1 bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-amber-500" />
-      <button onclick="sendMessage()" id="sendBtn" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs shrink-0">
-        بھیجیں
-      </button>
+      <button onclick="sendMessage()" id="sendBtn" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs shrink-0">بھیجیں</button>
     </div>
   </main>
 
-  <!-- Tools Section -->
-  <section id="section-tools" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
-    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-      <h3 class="font-bold text-sm text-slate-800 mb-2">🛠️ مکینیکل فٹر کوئیک گائیڈ</h3>
-      <ul class="text-xs text-slate-600 space-y-2 list-disc pr-4">
-        <li><strong>Flange Alignment:</strong> بولٹ ٹائٹ کرتے وقت ہمیشہ Star Pattern (کراس ترتیب) استعمال کریں۔</li>
-        <li><strong>Mechanical Seal:</strong> سیل فٹ کرتے وقت شافٹ اور سیل فیس کو بالکل صاف رکھیں اور خشک نہ چلائیں۔</li>
-        <li><strong>Bearing Fitment:</strong> بیئرنگ چڑھاتے وقت ہمیشہ اندرونی رنگ (Inner Race) پر چوٹ یا پریس لگائیں۔</li>
-      </ul>
+  <!-- ==================== 4. CV BANK & WORKER SEARCH ==================== -->
+  <section id="section-cv" class="hidden flex-1 overflow-y-auto p-3 space-y-3 scroll-thin">
+    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-2.5">
+      <h2 class="font-bold text-sm text-slate-800">📄 اپنی سی وی محفوظ کریں (Worker CV Profile)</h2>
+      <p class="text-[11px] text-slate-500">اپنا ڈیٹا محفوظ کریں تاکہ کمپنیاں آپ کی ٹریڈ تلاش کر کے آپ سے رابطہ کر سکیں۔</p>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" id="cvName" placeholder="پورا نام" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+        <select id="cvTrade" class="border border-slate-300 rounded-lg px-2 py-2 text-xs">
+          <option value="Mechanical Fitter">Mechanical Fitter</option>
+          <option value="Pipe Fitter">Pipe Fitter</option>
+          <option value="Pump & Seal Tech">Pump & Seal Tech</option>
+          <option value="Welder / Fabricator">Welder / Fabricator</option>
+          <option value="Mechanical Helper">Mechanical Helper</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" id="cvExp" placeholder="تجربہ (مثلاً: 4 سال KSA/Pak)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+        <input type="text" id="cvEdu" placeholder="تعلیم / ڈپلومہ (مثلاً: DAE / 6-Mo)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <input type="text" id="cvSkills" placeholder="مہارتیں (مثلاً: Flanges, Pumps, Gaskets, Isometric)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+      <input type="text" id="cvPhone" placeholder="WhatsApp / موبائل نمبر" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" dir="ltr" />
+      <button onclick="saveCV()" class="w-full bg-sky-600 text-white font-bold py-2.5 rounded-xl text-xs shadow">💾 سی وی محفوظ کریں</button>
+    </div>
+
+    <!-- Search Workers (For Companies) -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-xs text-slate-700">👷 دستیاب مکینیکل ورکرز (Talent Search)</h3>
+        <input type="text" id="cvSearchInput" onkeyup="renderCVs()" placeholder="ٹریڈ یا ہنر سرچ کریں..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px]" />
+      </div>
+      <div id="cvList" class="space-y-2"></div>
     </div>
   </section>
 
-  <!-- Jobs Section -->
-  <section id="section-jobs" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
-    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-      <h3 class="font-bold text-sm text-slate-800 mb-1">💼 گلف و مقامی مکینیکل جابز تیاری</h3>
-      <p class="text-xs text-slate-600">پائپ فٹر، مکینیکل فٹر اور پمپ ٹیکنیشن کے انٹرویو سوالات کے لیے AI اسسٹنٹ ٹیب میں جا کر کسی بھی پرزے کی تصویر اپ لوڈ کریں۔</p>
-    </div>
-  </section>
-
-  <!-- API Key Modal -->
+  <!-- ==================== MODALS (API KEY & LOGIN/SIGNUP) ==================== -->
+  <!-- API Modal -->
   <div id="apiModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl p-4 w-full max-w-sm shadow-xl">
-      <h3 class="font-bold text-slate-800 text-sm mb-1">🔑 Google Gemini API Key درج کریں</h3>
-      <p class="text-[11px] text-slate-500 mb-3">اپنی مفت API Key یہاں پیسٹ کریں تاکہ تصویر کی شناخت اور AI جوابات چالو ہو سکیں۔</p>
-      <input type="text" id="apiKeyInput" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs mb-3 outline-none focus:border-amber-500" dir="ltr" />
+      <h3 class="font-bold text-slate-800 text-sm mb-1">🔑 Google Gemini API Key</h3>
+      <p class="text-[11px] text-slate-500 mb-3">اپنی مفت API Key یہاں پیسٹ کریں تاکہ AI تصویر کی شناخت چالو ہو سکے۔</p>
+      <input type="text" id="apiKeyInput" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs mb-3" dir="ltr" />
       <div class="flex justify-end gap-2">
-        <button onclick="closeApiModal()" class="px-3 py-1.5 text-xs text-slate-600 font-medium">منسوخ</button>
-        <button onclick="saveApiKey()" class="bg-amber-500 text-slate-950 font-bold px-4 py-1.5 rounded-lg text-xs">محفوظ کریں (Save)</button>
+        <button onclick="document.getElementById('apiModal').classList.add('hidden')" class="px-3 py-1.5 text-xs text-slate-600">منسوخ</button>
+        <button onclick="saveApiKey()" class="bg-amber-500 text-slate-950 font-bold px-4 py-1.5 rounded-lg text-xs">محفوظ کریں</button>
       </div>
     </div>
   </div>
 
+  <!-- Auth Modal (Login / Sign Up) -->
+  <div id="authModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl p-4 w-full max-w-sm shadow-xl space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-slate-800 text-sm">🔐 اکاؤنٹ لاگ ان / سائن اپ</h3>
+        <button onclick="document.getElementById('authModal').classList.add('hidden')" class="text-xs text-slate-500">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+        <button onclick="setAccountRole('Worker')" id="roleWorkerBtn" class="py-2 rounded-lg bg-amber-500 text-slate-950">👷 ورکر اکاؤنٹ</button>
+        <button onclick="setAccountRole('Company')" id="roleCompanyBtn" class="py-2 rounded-lg bg-slate-200 text-slate-700">🏢 کمپنی اکاؤنٹ</button>
+      </div>
+      <input type="text" id="authName" placeholder="آپ کا نام یا کمپنی کا نام" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+      <input type="email" id="authEmail" placeholder="ای میل یا موبائل نمبر" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" dir="ltr" />
+      <button onclick="completeLogin()" class="w-full bg-slate-900 text-amber-400 font-bold py-2.5 rounded-xl text-xs">اکاؤنٹ چالو کریں (Login / Sign Up)</button>
+    </div>
+  </div>
+
   <script>
+    // ==================== INITIAL DATA & STATE ====================
     let base64Image = null;
     let imageMimeType = "image/jpeg";
+    let selectedRole = "Worker";
+    let activeTradeIndex = 0;
 
-    window.onload = function() {
-      const savedKey = localStorage.getItem("mechpro_api_key");
-      if (savedKey) {
-        updateApiBtnState(true);
-      }
+    const defaultJobs = [
+      { id: 1, title: "Mechanical Fitter (Rotating Equipment)", company: "Al-Khobar Industrial Services", location: "Jubail, Saudi Arabia", trade: "Mechanical Fitter", salary: "2,400 SAR + Housing + Transport", contact: "+966500000001", time: "آج" },
+      { id: 2, title: "Industrial Pipe Fitter (Isometric & Flanges)", company: "Gulf Petrochem Contractors", location: "Abu Dhabi, UAE", trade: "Pipe Fitter", salary: "2,200 AED + Food + Accommodation", contact: "+971500000002", time: "کل" },
+      { id: 3, title: "Centrifugal Pump & Mechanical Seal Technician", company: "Multan Fertilizer & Power Plant", location: "Multan, Pakistan", trade: "Pump & Seal Tech", salary: "75,000 PKR + Overtime", contact: "+923000000003", time: "2 دن پہلے" },
+      { id: 4, title: "Mechanical Helper (Shutdown Project)", company: "Arabian Energy Maintenance", location: "Dammam, Saudi Arabia", trade: "Mechanical Helper", salary: "1,400 SAR + Free Food", contact: "+966500000004", time: "3 دن پہلے" }
+    ];
+
+    const defaultCVs = [
+      { name: "Muhammad Ahmad", trade: "Mechanical Fitter", exp: "Saudi Arabia & Pakistan (Full Vision)", edu: "Matric + 6-Month Mechanical Diploma", skills: "Centrifugal Pumps, Flanges, Gaskets, Mechanical Seals, Pipe Fitting", phone: "03056243881" },
+      { name: "Tariq Mehmood", trade: "Pipe Fitter", exp: "5 Years Gulf Oil & Gas", edu: "DAE Mechanical", skills: "Isometric Drawings, Weld Neck & Slip-on Flanges, Hydrotesting", phone: "+923010000000" }
+    ];
+
+    // ==================== SVG TECHNICAL DIAGRAMS DATABASE ====================
+    const partDiagrams = {
+      "impeller": `<svg viewBox="0 0 220 110" class="w-full h-28 bg-slate-900 rounded-lg p-1"><circle cx="110" cy="55" r="42" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/><circle cx="110" cy="55" r="14" fill="#f59e0b"/><path d="M110 13 Q135 35 152 55 M152 55 Q130 80 110 97 M110 97 Q85 75 68 55 M68 55 Q90 30 110 13" stroke="#38bdf8" stroke-width="2.5" fill="none"/><text x="10" y="20" fill="#fbbf24" font-size="10" font-weight="bold">IMPELLER (امپیلر)</text><text x="10" y="102" fill="#94a3b8" font-size="9">Vanes + Eye + Hub</text></svg>`,
+      "seal": `<svg viewBox="0 0 220 110" class="w-full h-28 bg-slate-900 rounded-lg p-1"><rect x="20" y="42" width="180" height="26" fill="#64748b"/><rect x="65" y="28" width="25" height="54" fill="#38bdf8" rx="3"/><rect x="92" y="28" width="14" height="54" fill="#f59e0b"/><rect x="108" y="32" width="40" height="46" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="4"/><text x="10" y="18" fill="#fbbf24" font-size="10" font-weight="bold">MECHANICAL SEAL (مکینیکل سیل)</text><text x="55" y="102" fill="#94a3b8" font-size="9">Stationary + Rotary Face + Spring</text></svg>`,
+      "bearing": `<svg viewBox="0 0 220 110" class="w-full h-28 bg-slate-900 rounded-lg p-1"><circle cx="110" cy="55" r="42" fill="none" stroke="#94a3b8" stroke-width="6"/><circle cx="110" cy="55" r="22" fill="none" stroke="#38bdf8" stroke-width="6"/><circle cx="110" cy="23" r="6" fill="#f59e0b"/><circle cx="110" cy="87" r="6" fill="#f59e0b"/><circle cx="78" cy="55" r="6" fill="#f59e0b"/><circle cx="142" cy="55" r="6" fill="#f59e0b"/><text x="10" y="20" fill="#fbbf24" font-size="10" font-weight="bold">BALL BEARING (بیئرنگ)</text><text x="10" y="102" fill="#94a3b8" font-size="9">Outer Race + Balls + Inner Race</text></svg>`,
+      "flange": `<svg viewBox="0 0 220 110" class="w-full h-28 bg-slate-900 rounded-lg p-1"><rect x="30" y="38" width="60" height="34" fill="#64748b"/><rect x="90" y="18" width="18" height="74" fill="#38bdf8"/><rect x="112" y="18" width="18" height="74" fill="#38bdf8"/><rect x="108" y="20" width="4" height="70" fill="#f59e0b"/><rect x="130" y="38" width="60" height="34" fill="#64748b"/><line x1="80" y1="26" x2="140" y2="26" stroke="#ef4444" stroke-width="3"/><line x1="80" y1="84" x2="140" y2="84" stroke="#ef4444" stroke-width="3"/><text x="10" y="14" fill="#fbbf24" font-size="10" font-weight="bold">FLANGE & GASKET (فلینج و گسکیٹ)</text></svg>`,
+      "shaft": `<svg viewBox="0 0 220 110" class="w-full h-28 bg-slate-900 rounded-lg p-1"><rect x="20" y="42" width="180" height="26" fill="#94a3b8" rx="2"/><rect x="75" y="42" width="50" height="8" fill="#f59e0b"/><text x="10" y="22" fill="#fbbf24" font-size="10" font-weight="bold">PUMP SHAFT & KEYWAY (شافٹ)</text><text x="10" y="98" fill="#94a3b8" font-size="9">Key Slot + Bearing Journal</text></svg>`,
+      "valve": `<svg viewBox="0 0 220 110" class="w-full h-28 bg-slate-900 rounded-lg p-1"><polygon points="50,35 110,65 50,95" fill="#38bdf8"/><polygon points="170,35 110,65 170,95" fill="#38bdf8"/><line x1="110" y1="65" x2="110" y2="22" stroke="#f59e0b" stroke-width="4"/><line x1="85" y1="22" x2="135" y2="22" stroke="#ef4444" stroke-width="5"/><text x="10" y="16" fill="#fbbf24" font-size="10" font-weight="bold">GATE / GLOBE VALVE (والو)</text></svg>`,
+      "micrometer": `<svg viewBox="0 0 220 110" class="w-full h-28 bg-slate-900 rounded-lg p-1"><path d="M40 35 C20 35 20 85 55 85 L85 85 L85 65 L55 65 C42 65 42 48 55 48 L65 48 L65 35 Z" fill="#38bdf8"/><rect x="65" y="40" width="25" height="6" fill="#f59e0b"/><rect x="90" y="36" width="85" height="14" fill="#94a3b8"/><text x="10" y="20" fill="#fbbf24" font-size="10" font-weight="bold">MICROMETER (مائیکرو میٹر - 0.01mm)</text></svg>`,
+      "welding": `<svg viewBox="0 0 220 110" class="w-full h-28 bg-slate-900 rounded-lg p-1"><polygon points="25,40 95,40 108,75 25,75" fill="#64748b"/><polygon points="195,40 125,40 112,75 195,75" fill="#64748b"/><polygon points="95,40 125,40 112,75 108,75" fill="#f59e0b"/><text x="10" y="22" fill="#fbbf24" font-size="10" font-weight="bold">V-GROOVE BUTT WELD (ویلڈنگ جوائنٹ)</text><text x="10" y="98" fill="#94a3b8" font-size="9">Bevel Angle 30°-37.5° + Root Gap 2-3mm</text></svg>`
     };
 
+    // ==================== 0 TO 100 TRADE LIBRARY DATA ====================
+    const tradeLibrary = [
+      {
+        name: "1. Pipe Fitting & Flanges",
+        items: [
+          {
+            q: "فلینج (Flange) کی اہم اقسام اور گسکیٹ (Gasket) کا کیا کام ہے؟",
+            a: "پائپنگ میں **Weld Neck Flange** ہائی پریشر کے لیے، **Slip-On Flange** کم پریشر کے لیے، اور **Blind Flange** پائپ لائن بند کرنے کے لیے استعمال ہوتا ہے۔ دو فلینجز کے درمیان لیکج روکنے کے لیے **Spiral Wound Gasket** یا **RTJ Gasket** لگایا جاتا ہے اور بولٹس کو ہمیشہ **Star / Cross Pattern** میں ٹائٹ کیا جاتا ہے۔",
+            svg: partDiagrams.flange
+          },
+          {
+            q: "آرتھوگرافک (Orthographic) اور آئیسومیٹرک (Isometric) ڈرائنگ میں کیا فرق ہے؟",
+            a: "**Orthographic Drawing** پائپ یا پرزے کا 2D منظر (Top, Front, Side View) دکھاتی ہے، جبکہ **Isometric Drawing** پائپ لائن کی 3D سمت (North, South, East, West, Up, Down) اور فٹنگز کی پیمائش دکھاتی ہے۔",
+            svg: partDiagrams.valve
+          }
+        ]
+      },
+      {
+        name: "2. Pumps & Compressors",
+        items: [
+          {
+            q: "سینٹری فیوگل پمپ (Centrifugal Pump) اور ملٹی اسٹیج پمپ کیسے کام کرتے ہیں؟",
+            a: "**Centrifugal Pump** میں **Impeller** گھوم کر سینٹری فیوگل فورس کے ذریعے مائع کو باہر دھکیلتا ہے اور **Volute Casing** رفتار کو پریشر میں بدلتی ہے۔ جب بہت زیادہ پریشر (High Head) درکار ہو تو ایک ہی شافٹ پر کئی امپیلرز والا **Multi-Stage Pump** استعمال کیا جاتا ہے۔",
+            svg: partDiagrams.impeller
+          },
+          {
+            q: "پازیٹو ڈسپلیسمنٹ پمپ (Positive Displacement Pump) کہاں استعمال ہوتا ہے؟",
+            a: "گاڑھے تیل (Viscous Fluids) اور مستقل فلو کے لیے **Gear Pump**، **Screw Pump** یا **Reciprocating Piston Pump** استعمال ہوتے ہیں۔ ان کی ڈسچارج لائن کا والو بند کر کے پمپ کبھی نہیں چلاتے ورنہ کیسنگ پھٹ سکتی ہے۔",
+            svg: partDiagrams.shaft
+          }
+        ]
+      },
+      {
+        name: "3. Seals, Bearings & API Plans",
+        items: [
+          {
+            q: "مکینیکل سیل (Mechanical Seal) اور API Seal Plans (Plan 11, 52, 53) کیا ہیں؟",
+            a: "پمپ شافٹ سے لیکج روکنے کے لیے گلینڈ پیکنگ کی جگہ **Mechanical Seal** لگتی ہے جس میں ایک **Rotary Face** اور ایک **Stationary Face** ہوتی ہے۔ **API Plan 11** پمپ ڈسچارج سے سیل کو ٹھنڈا رکھتا ہے، جبکہ **Plan 52/53** خطرناک مائعات کے لیے بیرونی بفر فلوئڈ ٹینک استعمال کرتے ہیں۔",
+            svg: partDiagrams.seal
+          },
+          {
+            q: "بیئرنگ (Bearing) فٹ کرتے وقت کن باتوں کا خیال رکھنا ضروری ہے؟",
+            a: "شافٹ پر بیئرنگ چڑھاتے وقت ہمیشہ **Inner Race** پر پریس یا بیئرنگ ہیٹر استعمال کریں، کبھی بھی بیرونی رنگ (Outer Race) پر ہتھوڑا نہ ماریں ورنہ بالز اور ریس خراب ہو جائیں گے۔",
+            svg: partDiagrams.bearing
+          }
+        ]
+      },
+      {
+        name: "4. Measuring Tools (Vernier & Micrometer)",
+        items: [
+          {
+            q: "مائیکرو میٹر (Micrometer) اور ورنیئر کیلیپر (Vernier Caliper) کی لیسٹ کاؤنٹ کتنی ہے؟",
+            a: "میٹرک **Outside Micrometer** کی Least Count عام طور پر **0.01 mm** ہوتی ہے (شافٹ کا قطر اور کلیئرنس ناپنے کے لیے)، جبکہ **Vernier Caliper** کی Least Count **0.02 mm** ہوتی ہے جس سے اندرونی، بیرونی اور گہرائی تینوں ناپے جا سکتے ہیں۔",
+            svg: partDiagrams.micrometer
+          }
+        ]
+      },
+      {
+        name: "5. Welding, Grinding & Testing",
+        items: [
+          {
+            q: "بٹ ویلڈ (Butt Weld)، ٹیک ویلڈنگ (Tack Welding) اور ٹینسائل ٹیسٹنگ کیا ہیں؟",
+            a: "دو پائپوں کو آمنے سامنے جوڑنے کے لیے **30°–37.5° Bevel** بنا کر **Butt Weld** کیا جاتا ہے اور فٹ اپ کے دوران **Tack Welding** سے روکا جاتا ہے۔ اسٹیل کی مضبوطی جانچنے کے لیے **Tensile Test** (ٹوٹنے کی حد) اور **Yield Test** (مڑنے کی حد) کیے جاتے ہیں۔",
+            svg: partDiagrams.welding
+          }
+        ]
+      },
+      {
+        name: "6. Safety (OSHA, ISO & LOTO)",
+        items: [
+          {
+            q: "LOTO (Lockout / Tagout) اور ورک پرمٹ (PTW) کیوں ضروری ہیں؟",
+            a: "کسی بھی پمپ یا مشین کو کھولنے سے پہلے مین بریکر بند کر کے ذاتی تالا اور ٹیگ (**LOTO**) لگانا لازم ہے تاکہ کوئی غلطی سے مشین آن نہ کر دے۔ گرائنڈنگ اور ویلڈنگ کے لیے **Hot Work Permit** اور **PPEs** (سیفٹی گلاسز، فیس شیلڈ، گلوز) لازمی ہیں۔",
+            svg: partDiagrams.valve
+          }
+        ]
+      }
+    ];
+
+    // ==================== INITIALIZATION ====================
+    window.onload = function() {
+      if (localStorage.getItem("mechpro_api_key")) {
+        const btn = document.getElementById("apiBtn");
+        btn.textContent = "✅ API فعال";
+        btn.className = "bg-emerald-500 text-white font-bold text-[11px] px-2.5 py-1.5 rounded-lg shadow";
+      }
+      const user = JSON.parse(localStorage.getItem("mechpro_user") || "null");
+      if (user) {
+        document.getElementById("authBtn").textContent = "👤 " + user.name.split(" ")[0];
+      }
+      renderJobs();
+      renderLibrary();
+      renderCVs();
+    };
+
+    function switchTab(tab) {
+      ["home", "library", "ai", "cv"].forEach(t => {
+        document.getElementById("section-" + t).classList.add("hidden");
+        document.getElementById("tab-" + t).className = "flex-1 min-w-[80px] py-2.5 text-slate-600";
+      });
+      document.getElementById("section-" + tab).classList.remove("hidden");
+      document.getElementById("tab-" + tab).className = "flex-1 min-w-[80px] py-2.5 text-amber-600 border-b-2 border-amber-500 bg-amber-50/50";
+    }
+
+    // ==================== JOB PORTAL FUNCTIONS ====================
+    function togglePostJobForm() {
+      document.getElementById("postJobBox").classList.toggle("hidden");
+    }
+
+    function getStoredJobs() {
+      const custom = JSON.parse(localStorage.getItem("mechpro_jobs") || "[]");
+      return [...custom, ...defaultJobs];
+    }
+
+    function publishJob() {
+      const title = document.getElementById("jobTitle").value.trim();
+      const company = document.getElementById("jobCompany").value.trim();
+      const location = document.getElementById("jobLocation").value.trim();
+      const trade = document.getElementById("jobTrade").value;
+      const salary = document.getElementById("jobSalary").value.trim();
+      const contact = document.getElementById("jobContact").value.trim();
+
+      if (!title || !company || !location) {
+        alert("براہ کرم عہدہ، کمپنی اور ملک/شہر کا نام لازمی لکھیں۔");
+        return;
+      }
+
+      const custom = JSON.parse(localStorage.getItem("mechpro_jobs") || "[]");
+      custom.unshift({ id: Date.now(), title, company, location, trade, salary: salary || "Negotiable", contact: contact || "In-App Apply", time: "ابھی" });
+      localStorage.setItem("mechpro_jobs", JSON.stringify(custom));
+
+      togglePostJobForm();
+      renderJobs();
+      alert("✅ آپ کی جاب ہوم پیج پر پبلش ہو گئی ہے!");
+    }
+
+    function renderJobs() {
+      const query = document.getElementById("jobSearchInput").value.toLowerCase();
+      const tradeFilter = document.getElementById("jobFilterTrade").value;
+      const jobs = getStoredJobs().filter(j => {
+        const matchTrade = tradeFilter === "ALL" || j.trade === tradeFilter;
+        const matchQuery = j.title.toLowerCase().includes(query) || j.company.toLowerCase().includes(query) || j.location.toLowerCase().includes(query);
+        return matchTrade && matchQuery;
+      });
+
+      const container = document.getElementById("jobsFeed");
+      container.innerHTML = jobs.map(j => `
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 space-y-2">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">${j.trade}</span>
+              <h3 class="font-bold text-slate-900 text-sm mt-1">${j.title}</h3>
+              <p class="text-xs text-slate-600">🏢 ${j.company} • 📍 ${j.location}</p>
+            </div>
+            <span class="text-[10px] text-slate-400">${j.time}</span>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-xs font-bold text-emerald-700 ltr-num">💰 ${j.salary}</span>
+            <button onclick="applyJob('${j.title}', '${j.company}')" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs px-3.5 py-1.5 rounded-xl">
+              ⚡ اپلائی کریں (Apply)
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function applyJob(title, company) {
+      const myCV = JSON.parse(localStorage.getItem("mechpro_my_cv") || "null");
+      if (!myCV) {
+        alert("اپلائی کرنے کے لیے پہلے 'سی وی / ورکرز' ٹیب میں اپنی سی وی محفوظ کریں!");
+        switchTab("cv");
+        return;
+      }
+      alert(`✅ مبارک ہو ${myCV.name}! آپ کی سی وی "${title}" (${company}) کے لیے جمع ہو گئی ہے۔`);
+    }
+
+    // ==================== TRADE LIBRARY FUNCTIONS ====================
+    function renderLibrary() {
+      const pills = document.getElementById("tradePills");
+      pills.innerHTML = tradeLibrary.map((t, idx) => `
+        <button onclick="selectTrade(${idx})" class="whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold ${idx === activeTradeIndex ? 'bg-amber-500 text-slate-950 shadow' : 'bg-white text-slate-700 border border-slate-300'}">
+          ${t.name}
+        </button>
+      `).join("");
+
+      const selected = tradeLibrary[activeTradeIndex];
+      document.getElementById("tradeContent").innerHTML = selected.items.map((item, i) => `
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-2.5">
+          <div class="flex items-start gap-2">
+            <span class="bg-slate-900 text-amber-400 font-bold text-xs px-2 py-0.5 rounded-lg">Q${i + 1}</span>
+            <h3 class="font-bold text-slate-900 text-sm">${item.q}</h3>
+          </div>
+          <div class="my-2">${item.svg}</div>
+          <p class="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200">${item.a.replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-900">$1</strong>')}</p>
+        </div>
+      `).join("");
+    }
+
+    function selectTrade(idx) {
+      activeTradeIndex = idx;
+      renderLibrary();
+    }
+
+    // ==================== CV BANK FUNCTIONS ====================
+    function saveCV() {
+      const name = document.getElementById("cvName").value.trim();
+      const trade = document.getElementById("cvTrade").value;
+      const exp = document.getElementById("cvExp").value.trim();
+      const edu = document.getElementById("cvEdu").value.trim();
+      const skills = document.getElementById("cvSkills").value.trim();
+      const phone = document.getElementById("cvPhone").value.trim();
+
+      if (!name || !phone) {
+        alert("براہ کرم نام اور WhatsApp نمبر لازمی درج کریں۔");
+        return;
+      }
+
+      const cvObj = { name, trade, exp: exp || "Experienced", edu: edu || "Technical Diploma", skills: skills || trade, phone };
+      localStorage.setItem("mechpro_my_cv", JSON.stringify(cvObj));
+      const allCVs = JSON.parse(localStorage.getItem("mechpro_all_cvs") || "[]");
+      allCVs.unshift(cvObj);
+      localStorage.setItem("mechpro_all_cvs", JSON.stringify(allCVs));
+      renderCVs();
+      alert("✅ آپ کی سی وی محفوظ ہو گئی ہے! اب کمپنیاں آپ کو سرچ کر سکتی ہیں۔");
+    }
+
+    function renderCVs() {
+      const q = (document.getElementById("cvSearchInput")?.value || "").toLowerCase();
+      const custom = JSON.parse(localStorage.getItem("mechpro_all_cvs") || "[]");
+      const list = [...custom, ...defaultCVs].filter(c => c.name.toLowerCase().includes(q) || c.trade.toLowerCase().includes(q) || c.skills.toLowerCase().includes(q));
+
+      document.getElementById("cvList").innerHTML = list.map(c => `
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs space-y-1">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-sm text-slate-900">👷 ${c.name}</h4>
+            <span class="bg-sky-100 text-sky-800 text-[10px] font-bold px-2 py-0.5 rounded-full">${c.trade}</span>
+          </div>
+          <p class="text-[11px] text-slate-600">🎓 ${c.edu} • ⏳ ${c.exp}</p>
+          <p class="text-[11px] text-slate-700">🛠️ ${c.skills}</p>
+          <div class="pt-1.5 flex justify-end">
+            <a href="https://wa.me/${c.phone.replace(/[^0-9]/g, '')}" target="_blank" class="bg-emerald-600 text-white text-[11px] font-bold px-3 py-1 rounded-lg">📞 WhatsApp رابطہ</a>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // ==================== AUTH & API MODAL FUNCTIONS ====================
     function openApiModal() {
       document.getElementById("apiKeyInput").value = localStorage.getItem("mechpro_api_key") || "";
       document.getElementById("apiModal").classList.remove("hidden");
     }
 
-    function closeApiModal() {
+    function saveApiKey() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      if (!key) return alert("درست API Key درج کریں۔");
+      localStorage.setItem("mechpro_api_key", key);
+      const btn = document.getElementById("apiBtn");
+      btn.textContent = "✅ API فعال";
+      btn.className = "bg-emerald-500 text-white font-bold text-[11px] px-2.5 py-1.5 rounded-lg shadow";
       document.getElementById("apiModal").classList.add("hidden");
     }
 
-    function saveApiKey() {
-      const key = document.getElementById("apiKeyInput").value.trim();
-      if (!key) {
-        alert("براہ کرم درست API Key درج کریں۔");
-        return;
+    function openAuthModal() {
+      document.getElementById("authModal").classList.remove("hidden");
+    }
+
+    function setAccountRole(role) {
+      selectedRole = role;
+      document.getElementById("roleWorkerBtn").className = role === "Worker" ? "py-2 rounded-lg bg-amber-500 text-slate-950" : "py-2 rounded-lg bg-slate-200 text-slate-700";
+      document.getElementById("roleCompanyBtn").className = role === "Company" ? "py-2 rounded-lg bg-amber-500 text-slate-950" : "py-2 rounded-lg bg-slate-200 text-slate-700";
+    }
+
+    function completeLogin() {
+      const name = document.getElementById("authName").value.trim();
+      if (!name) return alert("نام درج کریں۔");
+      localStorage.setItem("mechpro_user", JSON.stringify({ name, role: selectedRole }));
+      document.getElementById("authBtn").textContent = "👤 " + name.split(" ")[0];
+      document.getElementById("authModal").classList.add("hidden");
+      if (selectedRole === "Company") {
+        switchTab("home");
+        togglePostJobForm();
       }
-      localStorage.setItem("mechpro_api_key", key);
-      updateApiBtnState(true);
-      closeApiModal();
     }
 
-    function updateApiBtnState(active) {
-      const btn = document.getElementById("apiBtn");
-      if (active) {
-        btn.textContent = "✅ API فعال ہے";
-        btn.className = "bg-emerald-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow";
-      }
-    }
-
-    function switchTab(tab) {
-      ["ai", "tools", "jobs"].forEach(t => {
-        document.getElementById("section-" + t).classList.add("hidden");
-        document.getElementById("tab-" + t).className = "flex-1 py-2.5 text-slate-600";
-      });
-      document.getElementById("section-" + tab).classList.remove("hidden");
-      document.getElementById("tab-" + tab).className = "flex-1 py-2.5 text-amber-600 border-b-2 border-amber-500 bg-amber-50/40";
-    }
-
+    // ==================== AI VISION + AUTO PART VISUALIZER ====================
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -183,69 +555,90 @@
       sendMessage();
     }
 
-    function appendMessage(sender, htmlContent) {
-      const chatBox = document.getElementById("chatBox");
-      const div = document.createElement("div");
-      div.className = sender === "user"
-        ? "bg-amber-100 border border-amber-300 p-3 rounded-xl text-xs text-slate-900 mr-6"
-        : "bg-white border border-slate-200 p-3.5 rounded-xl text-xs text-slate-800 shadow-sm leading-relaxed whitespace-pre-wrap";
-      div.innerHTML = htmlContent;
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-      return div;
+    function formatAIWithPartVisuals(rawText) {
+      // Clean markdown symbols into structured HTML
+      let html = rawText
+        .replace(/### (.*)/g, '<h4 class="font-bold text-amber-700 text-sm mt-3 mb-1 border-b border-amber-200 pb-1">$1</h4>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-900">$1</strong>')
+        .replace(/\n/g, '<br>');
+
+      // Inject visual diagrams directly below detected mechanical part names
+      const partRules = [
+        { regex: /(Impeller)/gi, svg: partDiagrams.impeller, query: "centrifugal+pump+impeller+industrial+part" },
+        { regex: /(Mechanical Seal)/gi, svg: partDiagrams.seal, query: "industrial+pump+mechanical+seal" },
+        { regex: /(Bearings?|Ball Bearing)/gi, svg: partDiagrams.bearing, query: "industrial+ball+bearing+cutaway" },
+        { regex: /(Flanges?|Gaskets?)/gi, svg: partDiagrams.flange, query: "industrial+pipe+flange+spiral+wound+gasket" },
+        { regex: /(Shaft)/gi, svg: partDiagrams.shaft, query: "centrifugal+pump+shaft+keyway" },
+        { regex: /(Valves?|Gate Valve|Globe Valve)/gi, svg: partDiagrams.valve, query: "industrial+gate+valve+cutaway" }
+      ];
+
+      let injected = new Set();
+      partRules.forEach(rule => {
+        if (rule.regex.test(rawText) && !injected.has(rule.query)) {
+          injected.add(rule.query);
+          html += `
+            <div class="my-2.5 p-2.5 bg-slate-50 border border-slate-300 rounded-xl space-y-1.5">
+              ${rule.svg}
+              <a href="https://www.google.com/search?tbm=isch&q=${rule.query}" target="_blank" class="block text-center bg-sky-600 text-white text-[11px] font-bold py-1.5 rounded-lg">
+                🖼️ اس پرزے کی اصل صنعتی تصاویر دیکھیں (Real Photos)
+              </a>
+            </div>
+          `;
+        }
+      });
+
+      return html;
     }
 
     async function sendMessage() {
       const apiKey = localStorage.getItem("mechpro_api_key");
-      if (!apiKey) {
-        openApiModal();
-        return;
-      }
+      if (!apiKey) return openApiModal();
 
       const promptInput = document.getElementById("userPrompt");
-      const promptText = promptInput.value.trim() || (base64Image ? "اس تصویر میں موجود مشین یا پرزے کی شناخت کریں، تمام حصوں کے نام انگریزی بریکٹ کے ساتھ لکھیں، اور کھولنے و جوڑنے کا طریقہ بتائیں۔" : "");
-
+      const promptText = promptInput.value.trim() || (base64Image ? "اس تصویر میں موجود مشین اور اس کے تمام پرزوں کے نام انگریزی بریکٹ کے ساتھ بتائیں، اور کھولنے و جوڑنے کا طریقہ لکھیں۔" : "");
       if (!promptText && !base64Image) return;
 
       const lang = document.getElementById("langSelect").value;
-      appendMessage("user", (base64Image ? "📷 [تصویر منسلک ہے]<br>" : "") + promptText);
+      const chatBox = document.getElementById("chatBox");
+
+      const userDiv = document.createElement("div");
+      userDiv.className = "bg-amber-100 border border-amber-300 p-3 rounded-2xl text-xs text-slate-900 mr-6";
+      userDiv.innerHTML = (base64Image ? "📷 <strong>[تصویر منسلک ہے]</strong><br>" : "") + promptText;
+      chatBox.appendChild(userDiv);
       promptInput.value = "";
 
-      const loadingDiv = appendMessage("ai", "⏳ AI تجزیہ کر رہا ہے، براہ کرم انتظار کریں...");
+      const aiDiv = document.createElement("div");
+      aiDiv.className = "bg-white border border-slate-200 p-3.5 rounded-2xl text-xs text-slate-800 shadow-sm leading-relaxed";
+      aiDiv.textContent = "⏳ AI پرزوں کی شناخت اور ڈایاگرامز تیار کر رہا ہے...";
+      chatBox.appendChild(aiDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
 
-      const systemInstruction = `You are MechPro Global, an expert industrial mechanical engineer and fitter trainer. Respond strictly in ${lang} language. Always keep technical mechanical part names in English inside parentheses, e.g., امپیلر (Impeller). Provide clear part identification, dismantling steps, assembly steps, required tools, and safety precautions.`;
+      const systemInstruction = `You are MechPro Global, an expert industrial mechanical engineer and fitter trainer. Respond strictly in ${lang} language. Always include exact English part names in parentheses, e.g., امپیلر (Impeller), مکینیکل سیل (Mechanical Seal), بیئرنگ (Bearing), فلینج (Flange), شافٹ (Shaft), والو (Valve). Organize with clear headings using ### for Part Identification, Dismantling Steps, Assembly Steps, and Safety Precautions.`;
 
       const parts = [{ text: systemInstruction + "\n\nUser Request: " + promptText }];
       if (base64Image) {
-        parts.push({
-          inline_data: {
-            mime_type: imageMimeType,
-            data: base64Image
-          }
-        });
+        parts.push({ inline_data: { mime_type: imageMimeType, data: base64Image } });
       }
-
-      const currentImg = base64Image;
       clearImage();
 
       try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: parts }] })
+          body: JSON.stringify({ contents: [{ parts }] })
         });
-
-        const data = await response.json();
+        const data = await res.json();
         if (data.error) {
-          loadingDiv.textContent = "❌ API ایرر: " + data.error.message;
-        } else if (data.candidates && data.candidates[0].content) {
-          loadingDiv.textContent = data.candidates[0].content.parts[0].text;
+          aiDiv.textContent = "❌ API ایرر: " + data.error.message;
+        } else if (data.candidates?.[0]?.content) {
+          aiDiv.innerHTML = formatAIWithPartVisuals(data.candidates[0].content.parts[0].text);
         } else {
-          loadingDiv.textContent = "⚠️ جواب موصول نہیں ہو سکا، دوبارہ کوشش کریں۔";
+          aiDiv.textContent = "⚠️ جواب موصول نہیں ہو سکا، دوبارہ کوشش کریں۔";
         }
       } catch (err) {
-        loadingDiv.textContent = "❌ نیٹ ورک یا کنکشن ایرر: " + err.message;
+        aiDiv.textContent = "❌ نیٹ ورک ایرر: " + err.message;
       }
+      chatBox.scrollTop = chatBox.scrollHeight;
     }
   </script>
 </body>
