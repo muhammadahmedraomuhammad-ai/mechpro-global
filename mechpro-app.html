@@ -19,9 +19,15 @@ button.s{background:#e2e8f0;color:#334155;border:0;border-radius:8px;padding:8px
 .ok{background:#d1fae5;color:#065f46}
 .warn{background:#fff8e1;border-right:4px solid #f59e0b;padding:8px;border-radius:8px;font-size:12px;margin:8px 0}
 .row{display:flex;gap:8px}.row>*{flex:1}small{color:#64748b}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:50}
+#ov.open{display:block}
+#dr{position:fixed;top:0;bottom:0;right:0;width:78%;max-width:300px;background:#fff;z-index:51;padding:14px;overflow:auto;transform:translateX(105%);transition:transform .2s}
+#dr.open{transform:none}
+#dr button.m{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #e2e8f0;padding:13px 4px;font:inherit;font-weight:700;color:#1e293b}
 </style></head>
 <body>
-<header id="top"></header><nav id="nav"></nav><main id="app"></main>
+<div id="ov" onclick="closeMenu()"></div><aside id="dr"></aside>
+<header id="top"></header><main id="app"></main>
 <script>
 // ===== Supabase connection (check the URL matches your project) =====
 const SB_URL='https://jlzxgwrwkmviqcmbgvom.supabase.co';
@@ -33,16 +39,22 @@ const $=s=>document.querySelector(s), A=()=>$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opts=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
 const msg=t=>alert(t);
+// "Multan Punjab Pakistan" + "Pakistan" -> prints the country only once
+const place=(c,k)=>{c=String(c||'').trim();k=String(k||'').trim();return(k&&c.toLowerCase().includes(k.toLowerCase()))?c:[c,k].filter(Boolean).join('، ');};
+const yrs=v=>(v===null||v===undefined||v==='')?'':'تجربہ: '+Number(v)+' سال';
+const wmeta=(p,w)=>[place(p.city,p.country),yrs(w.experience_years)||'تجربہ: درج نہیں',w.education].filter(Boolean).join(' • ');
 let me=null,co=null,mode='login';
 
-// ===== Auth =====
+// ===== Auth, start-up and menu =====
+function setTop(){$('#top').innerHTML=`<span><button class="s" onclick="openMenu()">☰</button> MechPro Global ⚙️</span><small style="color:#fff">${me?esc(me.full_name):''}</small>`;}
 function authView(){
- $('#top').innerHTML='<span>MechPro Global ⚙️</span>';$('#nav').innerHTML='';
+ setTop();
  A().innerHTML=`<div class="card"><h3>${mode==='login'?'لاگ ان':'نیا اکاؤنٹ'}</h3>
  ${mode==='signup'?`<select id="role"><option value="worker">👷 ورکر</option><option value="company">🏢 کمپنی / ایجنسی</option></select><input id="nm" placeholder="پورا نام / کمپنی کا نام">`:''}
  <input id="em" type="email" dir="ltr" placeholder="Email"><input id="pw" type="password" dir="ltr" placeholder="Password (6+)">
  <button class="b" onclick="submitAuth()">${mode==='login'?'لاگ ان':'سائن اپ'}</button>
- <p style="text-align:center"><a href="#" onclick="mode=mode==='login'?'signup':'login';authView();return false">${mode==='login'?'نیا اکاؤنٹ بنائیں':'پہلے سے اکاؤنٹ ہے؟ لاگ ان'}</a></p></div>`;
+ <p style="text-align:center"><a href="#" onclick="mode=mode==='login'?'signup':'login';authView();return false">${mode==='login'?'نیا اکاؤنٹ بنائیں':'پہلے سے اکاؤنٹ ہے؟ لاگ ان'}</a></p>
+ <p style="text-align:center"><a href="#" onclick="boot();return false">🏠 جابز دیکھیں</a></p></div>`;
 }
 async function submitAuth(){
  const email=$('#em').value.trim(),password=$('#pw').value;
@@ -54,65 +66,96 @@ async function submitAuth(){
  }else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)return msg(error.message);}
  boot();
 }
-async function logout(){await sb.auth.signOut();me=co=null;mode='login';authView();}
+async function logout(){closeMenu();await sb.auth.signOut();me=co=null;mode='login';boot();}
+function needLogin(){msg('اس کام کے لیے پہلے لاگ ان کریں');mode='login';authView();}
 
 async function boot(){
  const {data:{session}}=await sb.auth.getSession();
- if(!session)return authView();
+ if(!session){me=co=null;setTop();return go('jobs');}
  const {data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
- if(!p){await sb.auth.signOut();return authView();}
+ if(!p){await sb.auth.signOut();me=co=null;setTop();return go('jobs');}
  me=p;co=null;
  if(me.role==='company'){const {data:c}=await sb.from('companies').select('*').eq('owner_id',me.id).maybeSingle();co=c;}
  shell();
 }
+
+// ===== Three-line menu (all navigation lives here) =====
+function openMenu(){
+ const R={worker:'ورکر',company:'کمپنی / ایجنسی',admin:'ایڈمن'};
+ let h=me?`<b>${esc(me.full_name)}</b><br><small>${R[me.role]||''}</small><hr>`:'<b>MechPro Global</b><hr>';
+ h+=`<button class="m" onclick="go('jobs');closeMenu()">🏠 ہوم / جابز</button>`;
+ if(me)h+=tabsFor().filter(x=>x[0]!=='jobs').map(x=>`<button class="m" onclick="go('${x[0]}');closeMenu()">${x[1]}</button>`).join('');
+ else h+=`<button class="m" onclick="mode='login';authView();closeMenu()">🔐 لاگ ان</button><button class="m" onclick="mode='signup';authView();closeMenu()">🆕 نیا اکاؤنٹ بنائیں</button>`;
+ h+=`<button class="m" onclick="safety()">🛡️ حفاظتی ہدایات</button>`;
+ if(me)h+=`<button class="m" onclick="logout()">🚪 خروج</button>`;
+ $('#dr').innerHTML=h;$('#dr').classList.add('open');$('#ov').classList.add('open');
+}
+function closeMenu(){$('#dr').classList.remove('open');$('#ov').classList.remove('open');}
+function safety(){msg('حفاظتی ہدایات:\n1) نوکری کے لیے کسی کو پیسے دینے سے پہلے لائسنس نمبر سرکاری ویب سائٹ پر خود چیک کریں۔\n2) پاسپورٹ یا شناختی کارڈ کی کاپی کسی نامعلوم شخص کو نہ بھیجیں۔\n3) مشکوک جاب پر "رپورٹ" کا بٹن دبائیں۔');}
+
 function tabsFor(){
  if(me.role==='admin')return[['approvals','منظوری'],['jobs','جابز']];
- if(me.role==='company'){const t=[['company','کمپنی']];if(co&&co.status==='approved')t.push(['postjob','جاب پوسٹ'],['talent','ورکرز'],['jobs','جابز']);return t;}
- return[['jobs','جابز'],['wprofile','میرا پروفائل']];
+ if(me.role==='company'){const t=[['company','کمپنی']];if(co&&co.status==='approved')t.push(['postjob','جاب پوسٹ'],['myjobs','میری جابز'],['apps','درخواستیں'],['talent','ورکرز'],['jobs','جابز']);return t;}
+ return[['jobs','جابز'],['myapps','میری درخواستیں'],['wprofile','میرا پروفائل'],['exp','تجربہ و دستاویزات']];
 }
-function shell(){
- const t=tabsFor();
- $('#top').innerHTML=`<span>MechPro Global ⚙️</span><span><small style="color:#fff">${esc(me.full_name)}</small> <button class="s" onclick="logout()">خروج</button></span>`;
- $('#nav').innerHTML=t.map(x=>`<button id="t-${x[0]}" onclick="go('${x[0]}')">${x[1]}</button>`).join('');
- go(t[0][0]);
-}
+function shell(){setTop();go('jobs');}
 function go(t){
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.id==='t-'+t));
- ({jobs:jobsView,wprofile:wprofileView,company:companyView,postjob:postJobView,talent:talentView,approvals:approvalsView})[t]();
+ ({jobs:jobsView,wprofile:wprofileView,company:companyView,postjob:postJobView,talent:talentView,approvals:approvalsView,apps:appsView,myjobs:myJobsView,myapps:myAppsView,exp:expView})[t]();
 }
 
-// ===== Jobs (all logged-in users) =====
+// ===== Jobs (home feed: country, city, position) =====
+const COUNTRIES=['Pakistan','Saudi Arabia','UAE','Qatar','Kuwait','Oman','Bahrain','Malaysia','Iraq','Libya','Turkey','Other'];
+const JCOLS='id,company_id,title,trade,country,city,salary_min,salary_max,currency,duty_hours,food_provided,accommodation,transport,visa_provided,contract_months,experience_years,description,status,created_at';
+let JOBID=(new URLSearchParams(location.search).get('job')||'');if(!/^[0-9a-f-]{36}$/i.test(JOBID))JOBID='';
+const JC={};let jt=null;
 function jobsView(){
- A().innerHTML=`<div class="card"><div class="row"><select id="ft"><option value="">تمام ٹریڈز</option>${opts(TRADES)}</select><input id="fc" placeholder="ملک"></div>
- <div class="row"><input id="fy" placeholder="شہر"><input id="fs" placeholder="عہدہ تلاش کریں"></div>
- <label><input type="checkbox" id="ff"> کھانا شامل</label> <label><input type="checkbox" id="fh"> رہائش شامل</label>
- <button class="b" onclick="loadJobs()">🔍 تلاش کریں</button></div>
- <div class="warn">⚠️ نوکری کے لیے کسی کو پیسے دینے سے پہلے لائسنس نمبر سرکاری ویب سائٹ پر خود چیک کریں۔</div><div id="jl">...</div>`;
+ const note=me&&me.role==='company'&&!co?'<div class="warn">🏢 جاب پوسٹ کرنے کے لیے پہلے مینو (☰) میں "کمپنی" سے رجسٹریشن مکمل کریں۔</div>':'';
+ A().innerHTML=`${note}<div class="card"><div class="row"><select id="fc" onchange="loadJobs()"><option value="">🌍 تمام ممالک</option>${opts(COUNTRIES)}</select><input id="fy" placeholder="🏙️ شہر" oninput="clearTimeout(jt);jt=setTimeout(loadJobs,400)"></div>
+ <select id="ft" onchange="loadJobs()"><option value="">👷 تمام عہدے / ٹریڈ</option>${opts(TRADES)}</select></div>
+ <div id="jl">...</div>`;
  loadJobs();
 }
+function allJobs(){JOBID='';history.replaceState(null,'',location.pathname);jobsView();}
 async function loadJobs(){
- let q=sb.from('jobs').select('*').eq('status','active').order('created_at',{ascending:false}).limit(50);
- const v=id=>$(id).value.trim();
- if(v('#ft'))q=q.eq('trade',v('#ft'));
- if(v('#fc'))q=q.ilike('country','%'+v('#fc')+'%');
- if(v('#fy'))q=q.ilike('city','%'+v('#fy')+'%');
- if(v('#fs'))q=q.ilike('title','%'+v('#fs')+'%');
- if($('#ff').checked)q=q.eq('food_provided',true);
- if($('#fh').checked)q=q.eq('accommodation',true);
+ let q=sb.from('jobs').select(me?'*':JCOLS).eq('status','active').order('created_at',{ascending:false}).limit(50);
+ if(JOBID)q=q.eq('id',JOBID);
+ else{
+  const v=id=>$(id).value.trim();
+  if(v('#fc'))q=q.ilike('country','%'+v('#fc')+'%');
+  if(v('#fy'))q=q.ilike('city','%'+v('#fy').replace(/[%,()]/g,' ')+'%');
+  if(v('#ft'))q=q.eq('trade',v('#ft'));
+ }
  const {data:jobs,error}=await q;
- if(error)return $('#jl').textContent=error.message;
- if(!jobs.length)return $('#jl').innerHTML='<div class="card">کوئی جاب نہیں ملی</div>';
+ if(error)return $('#jl').innerHTML='<div class="card">جابز لوڈ نہیں ہو سکیں۔ '+(me?esc(error.message):'لاگ ان کر کے دیکھیں۔')+'</div>';
+ const banner=JOBID?'<div class="warn">صرف شیئر کی گئی جاب دکھائی جا رہی ہے <button class="s" onclick="allJobs()">📋 تمام جابز</button></div>':'';
+ if(!jobs.length)return $('#jl').innerHTML=banner+'<div class="card">کوئی جاب نہیں ملی</div>';
  const ids=[...new Set(jobs.map(j=>j.company_id))];
  const {data:cs}=await sb.from('public_companies').select('*').in('id',ids);
  const cm=Object.fromEntries((cs||[]).map(c=>[c.id,c]));
- $('#jl').innerHTML=jobs.map(j=>{const c=cm[j.company_id]||{};return `<div class="card">
+ jobs.forEach(j=>{JC[j.id]={j,c:cm[j.company_id]||{}};});
+ $('#jl').innerHTML=banner+'<div class="warn">⚠️ نوکری کے لیے کسی کو پیسے دینے سے پہلے لائسنس نمبر سرکاری ویب سائٹ پر خود چیک کریں۔</div>'+jobs.map(j=>{const c=cm[j.company_id]||{};return `<div class="card">
  <span class="tag">${esc(j.trade)}</span><h3 style="margin:4px 0">${esc(j.title)}</h3>
  <div>🏢 ${esc(c.name)} <span class="tag ok">تصدیق شدہ ✔</span><br><small>${c.company_type==='agency'?'ایجنسی':'کمپنی'} • لائسنس نمبر: <b dir="ltr">${esc(c.license_number)}</b></small></div>
- <div>📍 ${esc(j.city||'')} ${esc(j.country)}</div>
+ <div>📍 ${esc(place(j.city,j.country))}</div>
  <div>💰 ${esc(j.salary_min??'')}${j.salary_max?' - '+esc(j.salary_max):''} ${esc(j.currency||'')}${j.duty_hours?' • ⏱ '+esc(j.duty_hours)+' گھنٹے':''}${j.contract_months?' • 📄 '+esc(j.contract_months)+' ماہ':''}</div>
  <div>${j.food_provided?'<span class="tag">🍲 کھانا</span>':''}${j.accommodation?'<span class="tag">🏠 رہائش</span>':''}${j.transport?'<span class="tag">🚌 ٹرانسپورٹ</span>':''}${j.visa_provided?'<span class="tag">🛂 ویزا</span>':''}</div>
- ${j.description?`<p>${esc(j.description)}</p>`:''}${j.contact?`<small dir="ltr">📞 ${esc(j.contact)}</small>`:''}
- <div class="row">${me.role==='worker'?`<button class="b" onclick="applyJob('${j.id}')">⚡ اپلائی</button>`:''}<button class="s" onclick="reportJob('${j.id}')">🚩 رپورٹ</button></div></div>`}).join('');
+ ${j.description?`<p>${esc(j.description)}</p>`:''}
+ ${me?(j.contact?`<small dir="ltr">📞 ${esc(j.contact)}</small>`:''):'<small>📞 رابطہ نمبر دیکھنے کے لیے لاگ ان کریں</small>'}
+ <div class="row">${me?(me.role==='worker'?`<button class="b" onclick="applyJob('${j.id}')">⚡ اپلائی</button>`:''):`<button class="b" onclick="needLogin()">⚡ اپلائی</button>`}<button class="s" onclick="${me?`reportJob('${j.id}')`:'needLogin()'}">🚩 رپورٹ</button></div>
+ <div class="row"><button class="s" style="background:#25d366;color:#fff" onclick="shareJob('${j.id}')">📤 WhatsApp پر شیئر کریں</button><button class="s" onclick="copyJob('${j.id}')">📋 کاپی</button></div></div>`}).join('');
+}
+function jobText(id){
+ const {j,c}=JC[id];
+ const link=location.origin+location.pathname+'?job='+id;
+ const sal=(j.salary_min||j.salary_max)?[j.salary_min,j.salary_max].filter(Boolean).join(' - ')+' '+(j.currency||''):'';
+ const perks=[j.food_provided?'🍲 کھانا':'',j.accommodation?'🏠 رہائش':'',j.transport?'🚌 ٹرانسپورٹ':'',j.visa_provided?'🛂 ویزا':''].filter(Boolean).join(' • ');
+ return ['📢 *'+j.title+'*','🏢 '+(c.name||'')+(c.license_number?' (لائسنس: '+c.license_number+')':''),'📍 '+place(j.city,j.country),sal?'💰 '+sal:'',perks,'🔗 '+link].filter(Boolean).join('\n');
+}
+function shareJob(id){window.open('https://wa.me/?text='+encodeURIComponent(jobText(id)),'_blank');}
+async function copyJob(id){
+ try{await navigator.clipboard.writeText(jobText(id));msg('✅ کاپی ہو گیا۔ اب اسٹیٹس یا گروپ میں پیسٹ کریں');}
+ catch(e){prompt('یہ متن کاپی کریں',jobText(id));}
 }
 async function applyJob(id){
  const {error}=await sb.from('job_applications').insert({job_id:id,worker_id:me.id});
@@ -130,7 +173,7 @@ async function wprofileView(){
  A().innerHTML=`<div class="card"><h3>👷 میرا پروفائل</h3>
  <select id="wt">${opts(TRADES,x.trade)}</select>
  <select id="wl">${opts(['Helper','Technician','Supervisor','Engineer'],x.level)}</select>
- <div class="row"><input id="we" type="number" placeholder="تجربہ (سال)" value="${esc(x.experience_years)}"><input id="wd" placeholder="تعلیم / ڈپلومہ" value="${esc(x.education)}"></div>
+ <div class="row"><div><small>تجربہ (سال)</small><input id="we" type="number" min="0" step="0.5" placeholder="مثلاً 5" value="${esc(x.experience_years)}"></div><div><small>تعلیم / ڈپلومہ</small><input id="wd" placeholder="مثلاً Matric + Diploma" value="${esc(x.education)}"></div></div>
  <input id="ws" placeholder="مہارتیں (Flanges, Pumps, Seals...)" value="${esc(x.skills)}">
  <div class="row"><input id="wc" placeholder="آپ کا ملک" value="${esc(me.country)}"><input id="wy" placeholder="شہر" value="${esc(me.city)}"></div>
  <input id="wp" dir="ltr" placeholder="WhatsApp نمبر" value="${esc(me.phone)}">
@@ -142,7 +185,7 @@ async function wprofileView(){
 async function saveWorker(){
  const g=id=>$(id).value.trim();
  const e1=await sb.from('profiles').update({phone:g('#wp'),country:g('#wc'),city:g('#wy')}).eq('id',me.id);
- const e2=await sb.from('worker_profiles').upsert({user_id:me.id,trade:g('#wt'),level:g('#wl'),experience_years:g('#we')||null,education:g('#wd'),skills:g('#ws'),desired_country:g('#wdc'),expected_salary:g('#wsal'),about:g('#wa'),visible:$('#wv').checked,updated_at:new Date().toISOString()});
+ const e2=await sb.from('worker_profiles').upsert({user_id:me.id,trade:g('#wt'),level:g('#wl'),experience_years:g('#we')===''?null:Number(g('#we')),education:g('#wd'),skills:g('#ws'),desired_country:g('#wdc'),expected_salary:g('#wsal'),about:g('#wa'),visible:$('#wv').checked,updated_at:new Date().toISOString()});
  const er=e1.error||e2.error;
  if(!er)Object.assign(me,{phone:g('#wp'),country:g('#wc'),city:g('#wy')});
  msg(er?er.message:'✅ محفوظ ہو گیا');
@@ -180,7 +223,7 @@ async function saveCompany(){
 // ===== Post job (approved companies) =====
 function postJobView(){
  A().innerHTML=`<div class="card"><h3>➕ نئی جاب</h3><input id="jt" placeholder="عہدہ (Job title)"><select id="jr">${opts(TRADES)}</select>
- <div class="row"><input id="jc" placeholder="ملک"><input id="jy" placeholder="شہر"></div>
+ <div class="row"><select id="jc">${opts(COUNTRIES)}</select><input id="jy" placeholder="شہر"></div>
  <div class="row"><input id="j1" type="number" placeholder="کم از کم تنخواہ"><input id="j2" type="number" placeholder="زیادہ سے زیادہ"></div>
  <div class="row"><input id="jcu" placeholder="کرنسی" value="SAR"><input id="jh" type="number" placeholder="ڈیوٹی گھنٹے"></div>
  <div class="row"><input id="jm" type="number" placeholder="معاہدہ (ماہ)"><input id="je" type="number" placeholder="تجربہ (سال)"></div>
@@ -191,9 +234,10 @@ function postJobView(){
 async function saveJob(){
  const g=id=>$(id).value.trim(),n=id=>g(id)?+g(id):null;
  if(!g('#jt')||!g('#jc'))return msg('عہدہ اور ملک لازمی ہیں');
+ if(n('#j1')&&n('#j2')&&n('#j1')>n('#j2'))return msg('کم از کم تنخواہ زیادہ سے زیادہ سے بڑی نہیں ہو سکتی');
  const {error}=await sb.from('jobs').insert({company_id:co.id,title:g('#jt'),trade:g('#jr'),country:g('#jc'),city:g('#jy'),salary_min:n('#j1'),salary_max:n('#j2'),currency:g('#jcu'),duty_hours:n('#jh'),contract_months:n('#jm'),experience_years:n('#je'),food_provided:$('#jf').checked,accommodation:$('#ja').checked,transport:$('#jtr').checked,visa_provided:$('#jv').checked,description:g('#jd'),contact:g('#jco')});
  if(error)return msg(error.message);
- msg('✅ جاب لگ گئی');go('jobs');
+ msg('✅ جاب لگ گئی');go('myjobs');
 }
 
 // ===== Talent search (approved companies) =====
@@ -208,9 +252,128 @@ async function loadTalent(){
  if(k)q=q.or(`skills.ilike.%${k}%,desired_country.ilike.%${k}%`);
  const {data,error}=await q;
  if(error)return $('#tl').textContent=error.message;
+ const tids=data.map(w=>w.user_id);
+ const {data:hs}=tids.length?await sb.from('work_history').select('*').in('user_id',tids):{data:[]};
+ const hm={};(hs||[]).forEach(x=>(hm[x.user_id]=hm[x.user_id]||[]).push(x));
  $('#tl').innerHTML=data.length?data.map(w=>{const p=w.profiles||{};return `<div class="card"><b>👷 ${esc(p.full_name)}</b> <span class="tag">${esc(w.trade)}</span><span class="tag">${esc(w.level)}</span><br>
- <small>${esc(p.city||'')} ${esc(p.country||'')} • تجربہ: ${esc(w.experience_years??'')} سال • ${esc(w.education||'')}</small><div>🛠️ ${esc(w.skills||'')}</div>
+ <small>${esc(wmeta(p,w))}</small><div>🛠️ ${esc(w.skills||'')}</div>
+ ${detailBox(p,w,hm[w.user_id]||[])}
  ${p.phone?`<a href="https://wa.me/${esc(String(p.phone).replace(/\D/g,''))}" target="_blank">📞 WhatsApp</a>`:''}</div>`}).join(''):'<div class="card">کوئی ورکر نہیں ملا</div>';
+}
+
+// ===== Full worker detail (used in applications and talent search) =====
+function detailBox(p,w,h=[],d=[]){
+ const r=(k,v)=>v?`<div><small>${k}:</small> <b>${esc(v)}</b></div>`:'';
+ return `<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:#d97706">📋 پورا پروفائل دیکھیں</summary>
+ ${r('ٹریڈ',w.trade)}${r('لیول',w.level)}${r('تجربہ (سال)',(w.experience_years===null||w.experience_years===undefined)?'':String(Number(w.experience_years)))}${r('تعلیم',w.education)}${r('مہارتیں',w.skills)}${r('موجودہ ملک / شہر',place(p.city,p.country))}${r('پسندیدہ ملک',w.desired_country)}${r('متوقع تنخواہ',w.expected_salary)}${r('فون / WhatsApp',p.phone)}
+ ${w.about?`<div><small>اپنے بارے میں:</small><p style="margin:2px 0">${esc(w.about)}</p></div>`:''}
+ ${h.length?'<hr><b>💼 کام کا تجربہ</b>'+h.map(x=>expCard(x,false)).join(''):''}
+ ${d.length?'<hr><b>📎 دستاویزات</b>'+d.map(x=>`<div style="margin:4px 0">📄 ${esc(x.title)} <button class="s" onclick="viewDoc('${esc(x.file_path)}')">دیکھیں</button></div>`).join(''):''}</details>`;
+}
+
+// ===== Company: applications received =====
+async function appsView(){
+ A().innerHTML='<div id="al">...</div>';
+ const {data,error}=await sb.from('job_applications').select('*,jobs(title),profiles(full_name,phone,country,city)').order('created_at',{ascending:false});
+ if(error)return $('#al').textContent=error.message;
+ if(!data.length)return $('#al').innerHTML='<div class="card">ابھی کوئی درخواست نہیں آئی</div>';
+ const fresh=data.filter(a=>a.status==='sent').map(a=>a.id);
+ if(fresh.length){await sb.from('job_applications').update({status:'seen'}).in('id',fresh);data.forEach(a=>{if(a.status==='sent')a.status='seen';});}
+ const ids=[...new Set(data.map(a=>a.worker_id))];
+ const {data:ws}=await sb.from('worker_profiles').select('*').in('user_id',ids);
+ const wm=Object.fromEntries((ws||[]).map(w=>[w.user_id,w]));
+ const [hr,dr]=await Promise.all([sb.from('work_history').select('*').in('user_id',ids),sb.from('worker_documents').select('*').in('user_id',ids)]);
+ const hm={},dm={};(hr.data||[]).forEach(x=>(hm[x.user_id]=hm[x.user_id]||[]).push(x));(dr.data||[]).forEach(x=>(dm[x.user_id]=dm[x.user_id]||[]).push(x));
+ const L={sent:'نئی',seen:'دیکھ لی',shortlisted:'شارٹ لسٹ',rejected:'مسترد'};
+ $('#al').innerHTML=data.map(a=>{const p=a.profiles||{},w=wm[a.worker_id]||{};return `<div class="card">
+ <small>جاب: <b>${esc(a.jobs&&a.jobs.title)}</b></small><br>
+ <b>👷 ${esc(p.full_name)}</b> <span class="tag">${esc(w.trade||'')}</span><span class="tag ${a.status==='shortlisted'?'ok':''}">${L[a.status]||''}</span><br>
+ <small>${esc(wmeta(p,w))}</small>
+ <div>🛠️ ${esc(w.skills||'')}</div>
+ ${detailBox(p,w,hm[a.worker_id]||[],dm[a.worker_id]||[])}
+ ${p.phone?`<a href="https://wa.me/${esc(String(p.phone).replace(/\D/g,''))}" target="_blank">📞 WhatsApp</a>`:''}
+ <div class="row"><button class="b" onclick="setApp('${a.id}','shortlisted')">⭐ شارٹ لسٹ</button><button class="s" onclick="setApp('${a.id}','rejected')">❌ مسترد</button></div></div>`}).join('');
+}
+async function setApp(id,status){
+ const {error}=await sb.from('job_applications').update({status}).eq('id',id);
+ error?msg(error.message):appsView();
+}
+
+// ===== Worker: my applications and their status =====
+async function myAppsView(){
+ A().innerHTML='<div id="ma">...</div>';
+ const {data,error}=await sb.from('job_applications').select('*,jobs(title,city,country,company_id)').eq('worker_id',me.id).order('created_at',{ascending:false});
+ if(error)return $('#ma').textContent=error.message;
+ if(!data.length)return $('#ma').innerHTML='<div class="card">آپ نے ابھی کسی جاب پر اپلائی نہیں کیا</div>';
+ const cids=[...new Set(data.map(a=>a.jobs&&a.jobs.company_id).filter(Boolean))];
+ const {data:cs}=cids.length?await sb.from('public_companies').select('id,name').in('id',cids):{data:[]};
+ const cm=Object.fromEntries((cs||[]).map(c=>[c.id,c.name]));
+ const L={sent:'⏳ درخواست بھیج دی گئی',seen:'👀 کمپنی نے دیکھ لی',shortlisted:'⭐ مبارک ہو! آپ شارٹ لسٹ ہو گئے',rejected:'❌ اس بار آپ منتخب نہیں ہوئے'};
+ $('#ma').innerHTML=data.map(a=>{const j=a.jobs;return `<div class="card">
+ <b>${esc(j?j.title:'یہ جاب اب دستیاب نہیں')}</b>
+ ${j?`<br><small>🏢 ${esc(cm[j.company_id]||'')} • 📍 ${esc(place(j.city,j.country))}</small>`:''}
+ <div class="warn" style="${a.status==='shortlisted'?'background:#d1fae5;border-color:#10b981;color:#065f46':''}">${L[a.status]||''}</div>
+ <small>${new Date(a.created_at).toLocaleDateString()}</small></div>`}).join('');
+}
+
+// ===== Worker: work history and certificates =====
+function expCard(x,del){return `<div style="border-bottom:1px solid #e2e8f0;padding:8px 0"><b>🏭 ${esc(x.company_name)}</b> <span class="tag">${esc(x.trade||'')}</span><br>
+ <small>${esc(x.role_title||'')} • ${esc(x.country||'')} • ${esc(x.start_year||'')} - ${x.end_year?esc(x.end_year):'موجودہ'}</small>
+ ${x.details?`<p style="margin:4px 0">✅ ${esc(x.details)}</p>`:''}
+ ${x.not_done?`<p style="margin:4px 0;color:#92400e">⚠️ تجربہ نہیں: ${esc(x.not_done)}</p>`:''}
+ ${del?`<button class="s" onclick="delExp('${x.id}')">🗑 حذف</button>`:''}</div>`;}
+async function expView(){
+ const [h,d]=await Promise.all([
+  sb.from('work_history').select('*').eq('user_id',me.id).order('start_year',{ascending:false,nullsFirst:false}),
+  sb.from('worker_documents').select('*').eq('user_id',me.id).order('created_at',{ascending:false})]);
+ A().innerHTML=`<div class="card"><h3>💼 میرا کام کا تجربہ</h3>${(h.data||[]).map(x=>expCard(x,true)).join('')||'<small>ابھی کوئی تجربہ شامل نہیں</small>'}</div>
+ <div class="card"><h3>➕ تجربہ شامل کریں</h3>
+ <input id="xc" placeholder="کمپنی / پلانٹ کا نام"><select id="xt">${opts(TRADES)}</select>
+ <input id="xr" placeholder="عہدہ (مثلاً Fitter, Helper)">
+ <div class="row"><input id="xk" placeholder="ملک"><input id="xs" type="number" placeholder="شروع (سال)"><input id="xe" type="number" placeholder="ختم (خالی = موجودہ)"></div>
+ <textarea id="xd" rows="4" placeholder="کون سے کام کیے؟ (مثلاً: پمپ اوور ہالنگ، مکینیکل سیل تبدیل کرنا، فلینج فٹنگ...)"></textarea>
+ <textarea id="xn" rows="2" placeholder="جن کاموں کا تجربہ نہیں (اختیاری)"></textarea>
+ <button class="b" onclick="addExp()">💾 شامل کریں</button></div>
+ <div class="card"><h3>📎 سرٹیفکیٹ / دستاویزات</h3>
+ <div class="warn">یہ صرف ان کمپنیوں کو نظر آئیں گے جن میں آپ اپلائی کریں۔ پاسپورٹ یا شناختی کارڈ اپلوڈ نہ کریں۔</div>
+ ${(d.data||[]).map(x=>`<div class="row" style="align-items:center"><span>📄 ${esc(x.title)}</span><button class="s" onclick="viewDoc('${esc(x.file_path)}')">دیکھیں</button><button class="s" onclick="delDoc('${x.id}','${esc(x.file_path)}')">🗑</button></div>`).join('')}
+ <input id="dt" placeholder="دستاویز کا نام (مثلاً: DAE ڈپلومہ)"><input id="df" type="file" accept="image/*,.pdf">
+ <button class="b" onclick="addDoc()">⬆️ اپلوڈ کریں</button></div>`;
+}
+async function addExp(){
+ const g=id=>$(id).value.trim(),n=id=>g(id)?+g(id):null;
+ if(!g('#xc')||!g('#xd'))return msg('کمپنی کا نام اور کام کی تفصیل لازمی ہیں');
+ const {error}=await sb.from('work_history').insert({user_id:me.id,company_name:g('#xc'),trade:g('#xt'),role_title:g('#xr'),country:g('#xk'),start_year:n('#xs'),end_year:n('#xe'),details:g('#xd'),not_done:g('#xn')});
+ error?msg(error.message):expView();
+}
+async function delExp(id){if(!confirm('یہ تجربہ حذف کریں؟'))return;const {error}=await sb.from('work_history').delete().eq('id',id);error?msg(error.message):expView();}
+async function addDoc(){
+ const t=$('#dt').value.trim(),f=$('#df').files[0];
+ if(!t||!f)return msg('دستاویز کا نام لکھیں اور فائل چنیں');
+ const path=`${me.id}/${Date.now()}.${(f.name.split('.').pop()||'bin').toLowerCase()}`;
+ const u=await sb.storage.from('certificates').upload(path,f);if(u.error)return msg(u.error.message);
+ const {error}=await sb.from('worker_documents').insert({user_id:me.id,title:t,file_path:path});
+ error?msg(error.message):expView();
+}
+async function viewDoc(p){const {data,error}=await sb.storage.from('certificates').createSignedUrl(p,300);error?msg(error.message):window.open(data.signedUrl,'_blank');}
+async function delDoc(id,p){if(!confirm('یہ دستاویز حذف کریں؟'))return;await sb.storage.from('certificates').remove([p]);const {error}=await sb.from('worker_documents').delete().eq('id',id);error?msg(error.message):expView();}
+
+// ===== Company: my jobs (close / reopen / delete) =====
+async function myJobsView(){
+ const {data,error}=await sb.from('jobs').select('*').eq('company_id',co.id).order('created_at',{ascending:false});
+ if(error)return A().textContent=error.message;
+ A().innerHTML=data.length?data.map(j=>`<div class="card"><b>${esc(j.title)}</b> <span class="tag ${j.status==='active'?'ok':''}">${j.status==='active'?'فعال':'بند'}</span><br>
+ <small>${esc(place(j.city,j.country))}</small>
+ <div class="row"><button class="s" onclick="toggleJob('${j.id}','${j.status==='active'?'closed':'active'}')">${j.status==='active'?'🔒 جاب بند کریں':'🔓 دوبارہ کھولیں'}</button><button class="s" onclick="delJob('${j.id}')">🗑 حذف</button></div></div>`).join(''):'<div class="card">ابھی کوئی جاب نہیں</div>';
+}
+async function toggleJob(id,status){
+ const {error}=await sb.from('jobs').update({status}).eq('id',id);
+ error?msg(error.message):myJobsView();
+}
+async function delJob(id){
+ if(!confirm('یہ جاب اور اس کی درخواستیں حذف کریں؟'))return;
+ const {error}=await sb.from('jobs').delete().eq('id',id);
+ error?msg(error.message):myJobsView();
 }
 
 // ===== Admin approvals =====
@@ -218,7 +381,7 @@ async function approvalsView(){
  const {data,error}=await sb.from('companies').select('*').order('created_at',{ascending:false});
  if(error)return A().textContent=error.message;
  A().innerHTML=data.map(c=>`<div class="card"><b>🏢 ${esc(c.name)}</b> <span class="tag ${c.status==='approved'?'ok':''}">${esc(c.status)}</span><br>
- <small>${esc(c.company_type)} • ${esc(c.city||'')} ${esc(c.country)}</small><div>لائسنس: <b dir="ltr">${esc(c.license_number)}</b></div>
+ <small>${esc(c.company_type)} • ${esc(place(c.city,c.country))}</small><div>لائسنس: <b dir="ltr">${esc(c.license_number)}</b></div>
  <small dir="ltr">${esc(c.official_email||'')} ${esc(c.phone||'')} ${esc(c.website||'')}</small>
  <div class="row"><button class="s" onclick="viewLic('${esc(c.license_file_path||'')}')">📎 لائسنس</button><button class="b" onclick="review('${c.id}','approved')">✅ منظور</button><button class="s" onclick="review('${c.id}','rejected')">❌ مسترد</button></div></div>`).join('')||'<div class="card">کوئی کمپنی نہیں</div>';
 }
